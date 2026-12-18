@@ -29,7 +29,11 @@ export function RevenueChart() {
     from: subDays(new Date(), 7),
     to: new Date(),
   })
-  const { data: dailyRevenueInPeriod } = useQuery({
+  const {
+    data: dailyRevenueInPeriod,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ['metrics', 'daily-revenue-in-period', dateRange],
     queryFn: () =>
       getDailyRevenueInPeriod({
@@ -60,15 +64,17 @@ export function RevenueChart() {
       </CardHeader>
 
       <CardContent>
-        {chartData && chartData.length === 0 && (
-          <div className="flex-1 flex-col justify-center">
+        {isLoading ? (
+          <div className="flex h-[240px] w-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : isError ? (
+          <div className="flex h-[240px] w-full items-center justify-center">
             <p className="text-sm text-muted-foreground">
-              Não há receita no período buscado!
+              Não foi possível carregar a receita do período.
             </p>
           </div>
-        )}
-
-        {chartData && chartData.length > 0 ? (
+        ) : chartData && chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height={240}>
             <LineChart data={chartData} style={{ fontSize: 12 }}>
               <XAxis dataKey="date" tickLine={false} axisLine={false} dy={16} />
@@ -98,7 +104,9 @@ export function RevenueChart() {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-[240px] w-full items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              Não há receita no período buscado!
+            </p>
           </div>
         )}
       </CardContent>

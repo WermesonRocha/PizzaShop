@@ -29,7 +29,11 @@ const COLORS = [
 ]
 
 export function PopularProductsChart() {
-  const { data: popularProducts } = useQuery({
+  const {
+    data: popularProducts,
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ['metrics', 'popular-products'],
     queryFn: getPopularProducts,
   })
@@ -45,7 +49,17 @@ export function PopularProductsChart() {
       </CardHeader>
 
       <CardContent>
-        {popularProducts ? (
+        {isLoading ? (
+          <div className="flex h-[240px] w-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : isError ? (
+          <div className="flex h-[240px] w-full items-center justify-center">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os produtos populares.
+            </p>
+          </div>
+        ) : popularProducts && popularProducts.length > 0 ? (
           <ResponsiveContainer width="100%" height={240}>
             <PieChart style={{ fontSize: 12 }}>
               <CartesianGrid vertical={false} className="stroke-muted" />
@@ -95,7 +109,7 @@ export function PopularProductsChart() {
                 {popularProducts.map((_, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={COLORS[index]}
+                    fill={COLORS[index % COLORS.length]}
                     className="stroke-background hover:opacity-80"
                   />
                 ))}
@@ -104,7 +118,9 @@ export function PopularProductsChart() {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-[240px] w-full items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              Nenhum produto vendido no período!
+            </p>
           </div>
         )}
       </CardContent>
