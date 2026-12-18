@@ -11,9 +11,12 @@
 **Files:**
 - Create: `api/src/http/events.ts`
 
-- [ ] **Step 1:** Implementar `Map<restaurantId, Set<controller>>` com `addClient`, `removeClient`, `broadcast`.
-- [ ] **Step 2:** Função `broadcast(restaurantId, event, data)` escreve `event: ...\ndata: ...\n\n` em cada controller.
-- [ ] **Step 3:** Commit.
+- [ ] **Step 1:** Implementar `Map<string, Set<ReadableStreamDefaultController<Uint8Array>>>` com:
+  - `addClient(restaurantId, controller)`
+  - `removeClient(restaurantId, controller)`
+  - `broadcast(restaurantId, event, data)` com `TextEncoder`, try/catch, removendo controllers mortos.
+- [ ] **Step 2:** Exportar `broadcast` e documentar limitação multi-instância (in-memory).
+- [ ] **Step 3:** Commit (local).
 
 ## Task 2: Endpoint `GET /events`
 
@@ -22,10 +25,14 @@
 - Modify: `api/src/http/app.ts`
 - Test: `api/test/events.test.ts`
 
-- [ ] **Step 1:** Escrever teste (401 sem cookie; 401 para cliente; 200 text/event-stream para gerente).
-- [ ] **Step 2:** Implementar SSE com `ReadableStream`, registrar cliente por `restaurantId`, remover no cancel/close.
+- [ ] **Step 1:** Escrever teste (401 sem cookie; 401 para cliente; 200 com `content-type: text/event-stream` para gerente; não consumir stream infinito — usar AbortController).
+- [ ] **Step 2:** Implementar SSE:
+  - usar `authentication`, chamar `getManagedRestaurantId()` (401 via `NotAManagerError`);
+  - headers `text/event-stream`, `Cache-Control: no-cache`, `Connection: keep-alive`;
+  - registrar controller antes de retornar `ReadableStream`;
+  - remover no `cancel`.
 - [ ] **Step 3:** CORS com credenciais (já configurado).
-- [ ] **Step 4:** Montar rota e commit.
+- [ ] **Step 4:** Montar rota (`import { events } ...` + `.use(events)`) e commit.
 
 ## Task 3: Broadcast nas rotas de pedidos
 
@@ -36,9 +43,10 @@
 - Modify: `api/src/http/routes/dispatch-order.ts`
 - Modify: `api/src/http/routes/deliver-order.ts`
 
-- [ ] **Step 1:** Após criar pedido, `broadcast(restaurantId, 'order.created', payload)`.
-- [ ] **Step 2:** Após mudança de status, `broadcast(restaurantId, 'order.updated', { orderId, status })`.
-- [ ] **Step 3:** Testes de integração verificando broadcast (mock) + commit.
+- [ ] **Step 1:** Em `create-order`, capturar `createdAt` no `.returning({ id, createdAt })`, usar `user.name` como `customerName`, e após commit broadcast `order.created` com `{ orderId, status: 'pending', customerName, totalInCents, createdAt }`.
+- [ ] **Step 2:** Nas rotas de status, padronizar para `getManagedRestaurantId()` (inclusive `cancel`) e broadcast `order.updated` `{ orderId, status }` após update bem-sucedido.
+- [ ] **Step 3:** Testes de integração verificando broadcast (mock do módulo events).
+- [ ] **Step 4:** Commit.
 
 ## Task 4: Hook `useOrderEvents` no web
 
@@ -46,10 +54,10 @@
 - Create: `web/src/hooks/use-order-events.ts`
 - Modify: `web/src/pages/_layouts/app.tsx`
 
-- [ ] **Step 1:** EventSource com `withCredentials: true`, listeners para `order.created`/`order.updated`.
-- [ ] **Step 2:** Invalidar queries `['orders']` e métricas.
-- [ ] **Step 3:** Toast e incremento de badge (via context/state).
-- [ ] **Step 4:** Limpeza no unmount + reconexão nativa.
+- [ ] **Step 1:** EventSource com URL absoluta `${import.meta.env.VITE_API_URL}/events` e `withCredentials: true`.
+- [ ] **Step 2:** Guardar contra double-mount do StrictMode (criar uma vez, cleanup no unmount).
+- [ ] **Step 3:** Listeners `order.created`/`order.updated`: invalidar `['orders']` e `['metrics']`; toast (sonner) com resumo; incrementar badge apenas em `order.created`.
+- [ ] **Step 4:** Tratar erros de parse sem quebrar UI.
 
 ## Task 5: Badge + som no header
 
@@ -57,9 +65,9 @@
 - Modify: `web/src/components/header.tsx`
 - Create: `web/src/components/notification-badge.tsx` (ou estado no header)
 
-- [ ] **Step 1:** Badge com contagem de não lidos.
-- [ ] **Step 2:** Resetar contagem ao visitar `/orders`.
-- [ ] **Step 3:** Som de alerta (após interação do usuário) com fallback silencioso.
+- [ ] **Step 1:** Estado `unreadCount` no `AppLayout`, passado como props ao `Header`.
+- [ ] **Step 2:** Resetar contagem quando `location.pathname === '/orders'` (via `useLocation` effect).
+- [ ] **Step 3:** Som de alerta com asset em `public/` (ou `AudioContext` beep), gated por interação do usuário, fallback silencioso.
 - [ ] **Step 4:** Acessibilidade (aria-label).
 
 ## Task 6: Testes Vitest
@@ -67,8 +75,9 @@
 **Files:**
 - Create: `web/src/hooks/use-order-events.spec.tsx`
 
-- [ ] **Step 1:** Mock EventSource; testar invalidação e badge.
-- [ ] **Step 2:** Executar testes/build/lint.
+- [ ] **Step 1:** Mock global `EventSource`, dispatch de eventos, verificar invalidação e badge.
+- [ ] **Step 2:** Envolver em `QueryClientProvider`.
+- [ ] **Step 3:** Executar testes/build/lint.
 
 ## Task 7: Verificação visual
 

@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 
 import { Header } from '@/components/header'
+import { useOrderEvents } from '@/hooks/use-order-events'
 import { api } from '@/lib/axios'
 
 export function AppLayout() {
   const navigate = useNavigate()
+  const { unreadCount } = useOrderEvents()
   const [authStatus, setAuthStatus] = useState<
     'loading' | 'authenticated' | 'unauthenticated'
   >('loading')
@@ -72,7 +74,7 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-screen flex-col antialiased">
-      <Header />
+      <Header unreadCount={unreadCount} />
 
       <div className="flex flex-1 flex-col gap-4 p-8 pt-6">
         <Outlet />

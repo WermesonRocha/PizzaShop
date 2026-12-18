@@ -1,7 +1,7 @@
 # Notificações em Tempo Real — Especificação Técnica
 
 - **Data**: 2026-12-18
-- **Status**: Proposto (aguardando aprovação antes da implementação)
+- **Status**: Executado (2026-12-18)
 - **Escopo**: Web (`web/`) + API (`api/`) — notificações de pedidos no painel do parceiro
 - **Prioridade**: Alta (item 3 do roadmap)
 

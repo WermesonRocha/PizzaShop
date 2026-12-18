@@ -6,6 +6,7 @@ import { orderItems } from '@/db/schema/order-items'
 import { ForbiddenError } from './errors/forbidden-error'
 import { NotFoundError } from './errors/not-found-error'
 import { BadRequestError } from './errors/bad-request-error'
+import { broadcast } from '../events'
 
 export const createOrder = new Elysia().use(authentication).post(
   '/restaurants/:restaurantId/orders',
@@ -90,8 +91,8 @@ export const createOrder = new Elysia().use(authentication).post(
       return total + orderItem.subtotalInCents
     }, 0)
 
-    await db.transaction(async (tx) => {
-      const [order] = await tx
+    const [order] = await db.transaction(async (tx) => {
+      const [insertedOrder] = await tx
         .insert(orders)
         .values({
           totalInCents,
@@ -100,21 +101,32 @@ export const createOrder = new Elysia().use(authentication).post(
         })
         .returning({
           id: orders.id,
+          createdAt: orders.createdAt,
         })
 
       await tx.insert(orderItems).values(
         orderProducts.map((orderProduct) => {
           return {
-            orderId: order.id,
+            orderId: insertedOrder.id,
             productId: orderProduct.productId,
             priceInCents: orderProduct.unitPriceInCents,
             quantity: orderProduct.quantity,
           }
         }),
       )
+
+      return [insertedOrder]
     })
 
     set.status = 201
+
+    broadcast(restaurantId, 'order.created', {
+      orderId: order.id,
+      status: 'pending',
+      customerName: user.name,
+      totalInCents,
+      createdAt: order.createdAt,
+    })
   },
   {
     body: t.Object({

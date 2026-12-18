@@ -1,11 +1,18 @@
-import { BookOpen, Clock, Home, Pizza, UtensilsCrossed } from 'lucide-react'
+import {
+  Bell,
+  BookOpen,
+  Clock,
+  Home,
+  Pizza,
+  UtensilsCrossed,
+} from 'lucide-react'
 
 import { AccountMenu } from './account-menu'
 import { NavLink } from './nav-link'
 import { ThemeToggle } from './theme/theme-toggle'
 import { Separator } from './ui/separator'
 
-export function Header() {
+export function Header({ unreadCount = 0 }: { unreadCount?: number }) {
   return (
     <div className="border-b">
       <div className="flex h-16 items-center gap-3 px-4 sm:gap-6 sm:px-6">
@@ -36,6 +43,14 @@ export function Header() {
         </nav>
 
         <div className="ml-auto flex min-w-0 items-center gap-2">
+          <div className="relative">
+            <Bell className="h-5 w-5" aria-label="Notificações" />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </div>
           <ThemeToggle />
           <AccountMenu />
         </div>

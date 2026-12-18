@@ -3,18 +3,13 @@ import { authentication } from '../authentication'
 import { db } from '@/db/connection'
 import { orders } from '@/db/schema'
 import { eq } from 'drizzle-orm'
+import { broadcast } from '../events'
 
 export const cancelOrder = new Elysia().use(authentication).patch(
   '/orders/:id/cancel',
-  async ({ getCurrentUser, set, params }) => {
+  async ({ getManagedRestaurantId, set, params }) => {
     const { id: orderId } = params
-    const { restaurantId } = await getCurrentUser()
-
-    if (!restaurantId) {
-      set.status = 401
-
-      throw new Error('User is not a restaurant manager.')
-    }
+    const restaurantId = await getManagedRestaurantId()
 
     const order = await db.query.orders.findFirst({
       where(fields, { eq, and }) {
@@ -48,6 +43,8 @@ export const cancelOrder = new Elysia().use(authentication).patch(
       .where(eq(orders.id, orderId))
 
     set.status = 204
+
+    broadcast(restaurantId, 'order.updated', { orderId, status: 'canceled' })
   },
   {
     params: t.Object({

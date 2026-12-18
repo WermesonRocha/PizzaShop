@@ -4,6 +4,7 @@ import { db } from '@/db/connection'
 import { orders } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { UnauthorizedError } from './errors/unauthorized-error'
+import { broadcast } from '../events'
 
 export const dispatchOrder = new Elysia().use(authentication).patch(
   '/orders/:id/dispatch',
@@ -38,6 +39,8 @@ export const dispatchOrder = new Elysia().use(authentication).patch(
       .where(eq(orders.id, orderId))
 
     set.status = 204
+
+    broadcast(restaurantId, 'order.updated', { orderId, status: 'delivering' })
   },
   {
     params: t.Object({
