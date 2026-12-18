@@ -9,18 +9,29 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { useAuth } from '@/hooks/use-auth'
 
 const COMMANDS = [
-  { label: 'Dashboard', path: '/' },
-  { label: 'Pedidos', path: '/orders' },
-  { label: 'Cardápio', path: '/menu' },
-  { label: 'Horários', path: '/opening-hours' },
+  {
+    label: 'Dashboard',
+    path: '/',
+    roles: ['admin', 'manager', 'kitchen', 'delivery'],
+  },
+  {
+    label: 'Pedidos',
+    path: '/orders',
+    roles: ['admin', 'manager', 'kitchen', 'delivery'],
+  },
+  { label: 'Cardápio', path: '/menu', roles: ['admin', 'manager'] },
+  { label: 'Horários', path: '/opening-hours', roles: ['admin', 'manager'] },
+  { label: 'Equipe', path: '/users', roles: ['admin', 'manager'] },
 ]
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
+  const user = useAuth()
 
   useEffect(() => {
     function handler(e: KeyboardEvent) {
@@ -34,8 +45,10 @@ export function CommandPalette() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
-  const filtered = COMMANDS.filter((c) =>
-    c.label.toLowerCase().includes(query.toLowerCase()),
+  const filtered = COMMANDS.filter(
+    (c) =>
+      (!user?.role || c.roles.includes(user.role)) &&
+      c.label.toLowerCase().includes(query.toLowerCase()),
   )
 
   return (
