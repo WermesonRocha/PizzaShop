@@ -143,8 +143,8 @@ export function Orders() {
                       <TableHead className="w-[160px] whitespace-nowrap">
                         Total do pedido
                       </TableHead>
-                      <TableHead className="w-[164px]"></TableHead>
-                      <TableHead className="w-[132px]"></TableHead>
+                      <TableHead className="w-[140px] px-2"></TableHead>
+                      <TableHead className="w-[120px] px-2"></TableHead>
                     </TableRow>
                   </TableHeader>
 

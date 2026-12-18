@@ -143,7 +143,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
             currency: 'BRL',
           })}
         </TableCell>
-        <TableCell>
+        <TableCell className="px-2">
           {order.status === 'pending' && (
             <Button
               disabled={isApprovingOrder}
@@ -152,7 +152,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               size="xs"
               className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
             >
-              <ArrowRight className="mr-2 h-3 w-3" />
+              <ArrowRight className="mr-1 h-3 w-3" />
               Aprovar
             </Button>
           )}
@@ -165,7 +165,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               size="xs"
               className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
             >
-              <ArrowRight className="mr-2 h-3 w-3" />
+              <ArrowRight className="mr-1 h-3 w-3" />
               Em entrega
             </Button>
           )}
@@ -178,12 +178,12 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               size="xs"
               className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
             >
-              <ArrowRight className="mr-2 h-3 w-3" />
+              <ArrowRight className="mr-1 h-3 w-3" />
               Entregue
             </Button>
           )}
         </TableCell>
-        <TableCell>
+        <TableCell className="px-2">
           <Button
             disabled={
               !['pending', 'processing'].includes(order.status) ||
@@ -193,7 +193,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
             variant="destructive"
             size="xs"
           >
-            <X className="mr-2 h-3 w-3" />
+            <X className="mr-1 h-3 w-3" />
             Cancelar
           </Button>
         </TableCell>
