@@ -19,6 +19,7 @@ import { authenticateFromLink } from './routes/authenticate-from-link'
 import { getMenu } from './routes/get-menu'
 import { getManagedRestaurant } from './routes/get-managed-restaurant'
 import { signOut } from './routes/sign-out'
+import { openingHours } from './routes/opening-hours'
 import { getOrderDetails } from './routes/get-order-details'
 import { getMonthReceipt } from './routes/get-month-receipt'
 import { getMonthOrdersAmount } from './routes/get-month-orders-amount'
@@ -81,6 +82,7 @@ export function buildApp() {
     .use(dispatchOrder)
     .use(deliverOrder)
     .use(getOrders)
+    .use(openingHours)
     .use(getOrderDetails)
     .use(createEvaluation)
     .use(getEvaluations)
