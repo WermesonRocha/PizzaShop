@@ -32,11 +32,11 @@ Permitir ao parceiro imprimir a comanda/cozinha de um pedido (ticket) a partir d
 ## 4. Requisitos
 
 ### R1 — Layout do ticket
-- Cabeçalho: nome do restaurante, data/hora.
+- Cabeçalho: nome do restaurante, data/hora (formato `dd/MM/yyyy HH:mm`, pt-BR).
 - Dados do cliente: nome, telefone.
 - Itens: nome, quantidade, preço unitário, subtotal.
 - Total.
-- Status e observações (opcional).
+- Status (texto simples, ex.: "Pendente", "Em preparo", etc.).
 - Rodapé: "Obrigado!" / identificador do pedido.
 
 ### R2 — Disparo
