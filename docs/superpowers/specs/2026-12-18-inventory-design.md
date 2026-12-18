@@ -34,6 +34,7 @@ Controlar o estoque de produtos do cardápio, decrementando automaticamente ao v
 
 ### R1 — Dados
 - `products.stock integer not null default 0`.
+- Constraint `CHECK (stock >= 0)` no banco.
 - Migração segura (default 0).
 
 ### R2 — Venda
