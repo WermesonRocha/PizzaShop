@@ -98,3 +98,7 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 
 ### Tarefa 19 — Quick wins de UX (spec/plan dedicados)
 19. Resolução de todos os Quick wins — ver `docs/superpowers/specs/2026-12-18-ux-quick-wins-design.md` e `docs/superpowers/plans/2026-12-18-ux-quick-wins.md` (executar após item 1).
+## 5. Acompanhamento (item 2 — Horários)
+
+- Exceções/feriados nos horários de funcionamento (a implementar em spec/plan próprio).
+- Auditoria/logs de alterações de horários (a implementar em spec/plan próprio).
