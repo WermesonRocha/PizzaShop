@@ -2,17 +2,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { addDays, formatDistanceToNow } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ArrowRight, Search, X } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { approveOrder } from '@/api/approve-order'
 import { cancelOrder } from '@/api/cancel-order'
 import { deliverOrder } from '@/api/deliver-order'
 import { dispatchOrder } from '@/api/dispatch-order'
+import { getManagedRestaurant } from '@/api/get-managed-restaurant'
 import { GetOrdersResponse, Order } from '@/api/get-orders'
+import { getOrderDetails } from '@/api/get-orders-details'
+import { OrderReceipt } from '@/components/order-receipt'
 import { OrderStatus } from '@/components/order-status'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogTrigger } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { TableCell, TableRow } from '@/components/ui/table'
+import { useAutoPrintPreference } from '@/hooks/use-auto-print-preference'
 
 import { OrderDetails } from './order-details'
 
@@ -22,7 +26,19 @@ export interface OrderTableRowProps {
 
 export function OrderTableRow({ order }: OrderTableRowProps) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
+  const [printData, setPrintData] = useState<{
+    order: Awaited<ReturnType<typeof getOrderDetails>>
+    restaurant: Awaited<ReturnType<typeof getManagedRestaurant>>
+  } | null>(null)
   const queryClient = useQueryClient()
+  const { enabled: autoPrint } = useAutoPrintPreference()
+
+  useEffect(() => {
+    if (printData) {
+      window.print()
+      setPrintData(null)
+    }
+  }, [printData])
 
   function generateRandomDate(targetDate: Date) {
     return addDays(targetDate, -Math.floor(Math.random() * 30))
@@ -48,6 +64,17 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
       mutationFn: approveOrder,
       async onSuccess(_, { orderId }) {
         updateOrdersStatusOnCache(orderId, 'processing')
+        if (autoPrint) {
+          try {
+            const [details, restaurant] = await Promise.all([
+              getOrderDetails({ orderId }),
+              getManagedRestaurant(),
+            ])
+            setPrintData({ order: details, restaurant })
+          } catch {
+            // ignore
+          }
+        }
       },
     })
 
@@ -76,92 +103,104 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
     })
 
   return (
-    <TableRow>
-      <TableCell>
-        <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-          <DialogTrigger asChild>
-            <Button variant="outline" size="xs">
-              <Search className="h-3 w-3" />
-              <span className="sr-only">Detalhes do pedido</span>
+    <>
+      <TableRow>
+        <TableCell>
+          <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="xs">
+                <Search className="h-3 w-3" />
+                <span className="sr-only">Detalhes do pedido</span>
+              </Button>
+            </DialogTrigger>
+
+            <OrderDetails open={isDetailsOpen} orderId={order.orderId} />
+          </Dialog>
+        </TableCell>
+        <TableCell className="font-mono text-xs font-medium">
+          {order.orderId}
+        </TableCell>
+        <TableCell className="text-muted-foreground">
+          {formatDistanceToNow(
+            order.createdAt ?? generateRandomDate(new Date()),
+            {
+              locale: ptBR,
+              addSuffix: true,
+            },
+          )}
+        </TableCell>
+        <TableCell>
+          <OrderStatus status={order.status} />
+        </TableCell>
+        <TableCell className="font-medium">{order.customerName}</TableCell>
+        <TableCell className="font-medium">
+          {order.total.toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+          })}
+        </TableCell>
+        <TableCell>
+          {order.status === 'pending' && (
+            <Button
+              disabled={isApprovingOrder}
+              onClick={() => approveOrderFn({ orderId: order.orderId })}
+              variant="outline"
+              size="xs"
+            >
+              <ArrowRight className="mr-2 h-3 w-3" />
+              Aprovar
             </Button>
-          </DialogTrigger>
+          )}
 
-          <OrderDetails open={isDetailsOpen} orderId={order.orderId} />
+          {order.status === 'processing' && (
+            <Button
+              disabled={isDispatchingOrder}
+              onClick={() => dispatchOrderFn({ orderId: order.orderId })}
+              variant="outline"
+              size="xs"
+            >
+              <ArrowRight className="mr-2 h-3 w-3" />
+              Em entrega
+            </Button>
+          )}
+
+          {order.status === 'delivering' && (
+            <Button
+              disabled={isDeliveringOrder}
+              onClick={() => deliverOrderFn({ orderId: order.orderId })}
+              variant="outline"
+              size="xs"
+            >
+              <ArrowRight className="mr-2 h-3 w-3" />
+              Entregue
+            </Button>
+          )}
+        </TableCell>
+        <TableCell>
+          <Button
+            disabled={
+              !['pending', 'processing'].includes(order.status) ||
+              isCancelingOrder
+            }
+            onClick={() => cancelOrderFn({ orderId: order.orderId })}
+            variant="ghost"
+            size="xs"
+          >
+            <X className="mr-2 h-3 w-3" />
+            Cancelar
+          </Button>
+        </TableCell>
+      </TableRow>
+      {printData && (
+        <Dialog open onOpenChange={() => setPrintData(null)}>
+          <DialogContent>
+            <OrderReceipt
+              order={printData.order}
+              restaurantName={printData.restaurant.name}
+            />
+          </DialogContent>
         </Dialog>
-      </TableCell>
-      <TableCell className="font-mono text-xs font-medium">
-        {order.orderId}
-      </TableCell>
-      <TableCell className="text-muted-foreground">
-        {formatDistanceToNow(
-          order.createdAt ?? generateRandomDate(new Date()),
-          {
-            locale: ptBR,
-            addSuffix: true,
-          },
-        )}
-      </TableCell>
-      <TableCell>
-        <OrderStatus status={order.status} />
-      </TableCell>
-      <TableCell className="font-medium">{order.customerName}</TableCell>
-      <TableCell className="font-medium">
-        {order.total.toLocaleString('pt-BR', {
-          style: 'currency',
-          currency: 'BRL',
-        })}
-      </TableCell>
-      <TableCell>
-        {order.status === 'pending' && (
-          <Button
-            disabled={isApprovingOrder}
-            onClick={() => approveOrderFn({ orderId: order.orderId })}
-            variant="outline"
-            size="xs"
-          >
-            <ArrowRight className="mr-2 h-3 w-3" />
-            Aprovar
-          </Button>
-        )}
-
-        {order.status === 'processing' && (
-          <Button
-            disabled={isDispatchingOrder}
-            onClick={() => dispatchOrderFn({ orderId: order.orderId })}
-            variant="outline"
-            size="xs"
-          >
-            <ArrowRight className="mr-2 h-3 w-3" />
-            Em entrega
-          </Button>
-        )}
-
-        {order.status === 'delivering' && (
-          <Button
-            disabled={isDeliveringOrder}
-            onClick={() => deliverOrderFn({ orderId: order.orderId })}
-            variant="outline"
-            size="xs"
-          >
-            <ArrowRight className="mr-2 h-3 w-3" />
-            Entregue
-          </Button>
-        )}
-      </TableCell>
-      <TableCell>
-        <Button
-          disabled={
-            !['pending', 'processing'].includes(order.status) ||
-            isCancelingOrder
-          }
-          onClick={() => cancelOrderFn({ orderId: order.orderId })}
-          variant="ghost"
-          size="xs"
-        >
-          <X className="mr-2 h-3 w-3" />
-          Cancelar
-        </Button>
-      </TableCell>
-    </TableRow>
+      )}
+    </>
   )
 }

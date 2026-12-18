@@ -6,7 +6,7 @@ interface GetOrderDetailsProps {
   orderId: string
 }
 
-interface GetOrderDetailsResponse {
+export interface GetOrderDetailsResponse {
   id: string
   createdAt: string
   status: Order['status']

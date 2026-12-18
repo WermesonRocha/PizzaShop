@@ -1,10 +1,17 @@
 import { useQuery } from '@tanstack/react-query'
 import { addDays, formatDistanceToNow } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { Printer } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
 
+import { getManagedRestaurant } from '@/api/get-managed-restaurant'
 import { getOrderDetails } from '@/api/get-orders-details'
+import { OrderReceipt } from '@/components/order-receipt'
 import { OrderStatus } from '@/components/order-status'
+import { Button } from '@/components/ui/button'
 import {
+  Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -33,6 +40,13 @@ export function OrderDetails({ open, orderId }: OrderDetailsProps) {
     queryFn: () => getOrderDetails({ orderId }),
     enabled: open,
   })
+  const { data: managedRestaurant } = useQuery({
+    queryKey: ['managed-restaurant'],
+    queryFn: getManagedRestaurant,
+    enabled: open,
+  })
+  const [isPrintOpen, setIsPrintOpen] = useState(false)
+
   function generateRandomDate(targetDate: Date) {
     return addDays(targetDate, -Math.floor(Math.random() * 30))
   }
@@ -46,6 +60,18 @@ export function OrderDetails({ open, orderId }: OrderDetailsProps) {
 
       {order ? (
         <div className="space-y-6">
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!order}
+              aria-label="Imprimir comanda"
+              onClick={() => setIsPrintOpen(true)}
+            >
+              <Printer className="mr-2 h-4 w-4" />
+              Imprimir comanda
+            </Button>
+          </div>
           <Table>
             <TableBody>
               <TableRow>
@@ -148,6 +174,30 @@ export function OrderDetails({ open, orderId }: OrderDetailsProps) {
         </div>
       ) : (
         <OrderDetailsSkeleton />
+      )}
+      {order && managedRestaurant && (
+        <Dialog open={isPrintOpen} onOpenChange={setIsPrintOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Pré-visualização da comanda</DialogTitle>
+              <DialogDescription>Revise antes de imprimir.</DialogDescription>
+            </DialogHeader>
+            <OrderReceipt
+              order={order}
+              restaurantName={managedRestaurant.name}
+            />
+            <div className="flex justify-end">
+              <Button
+                onClick={() => {
+                  window.print()
+                  toast.success('Enviado para impressão.')
+                }}
+              >
+                Imprimir
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </DialogContent>
   )

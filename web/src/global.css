@@ -27,8 +27,35 @@
     --radius: 0.5rem;
   }
 
-  .dark {
-    color-scheme: dark;
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-receipt,
+  .print-receipt * {
+    visibility: visible;
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  .print-receipt.receipt-80mm {
+    width: 80mm;
+  }
+
+  .print-receipt.receipt-a4 {
+    width: 210mm;
+  }
+
+  .print-receipt {
+    color: #000;
+    background: #fff;
+  }
+}
+
+.dark {
+  color-scheme: dark;
     --background: 0 0% 3.9%;
     --foreground: 0 0% 98%;
     --card: 0 0% 3.9%;
