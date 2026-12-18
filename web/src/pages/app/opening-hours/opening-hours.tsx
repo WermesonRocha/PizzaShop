@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { getOpeningHours, type OpeningHour } from '@/api/get-opening-hours'
@@ -28,13 +28,13 @@ export function OpeningHours() {
 
   const [hours, setHours] = useState<OpeningHour[]>([])
   const [isManuallyClosed, setIsManuallyClosed] = useState(false)
-  const [initialized, setInitialized] = useState(false)
 
-  if (data && !initialized) {
-    setHours(data.hours)
-    setIsManuallyClosed(data.isManuallyClosed)
-    setInitialized(true)
-  }
+  useEffect(() => {
+    if (data) {
+      setHours(data.hours)
+      setIsManuallyClosed(data.isManuallyClosed)
+    }
+  }, [data])
 
   const { mutateAsync: save, isPending } = useMutation({
     mutationFn: async () => {

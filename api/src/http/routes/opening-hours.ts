@@ -2,7 +2,7 @@ import Elysia, { t } from 'elysia'
 import { authentication } from '../authentication'
 import { db } from '@/db/connection'
 import { restaurantOpeningHours, restaurants } from '@/db/schema'
-import { and, eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/
 
