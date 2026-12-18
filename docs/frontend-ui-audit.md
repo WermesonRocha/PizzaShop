@@ -2,7 +2,9 @@
 
 Data: 2026-12-18
 Escopo: rotas `/` (Dashboard), `/orders` (Pedidos), `/sign-in`, `/sign-up` e 404.
-Resoluções capturadas em `screenshots/` (pasta ignorada pelo Git): `1920x1080`, `1440x900`, `1024x768`, `768x1024` e `390x844`, tema escuro.
+Resoluções capturadas em `screenshots/` (pasta ignorada pelo Git): `1920x1080`, `1440x900`, `1024x768`, `768x1024` e `390x844`, temas escuro e claro.
+
+> **Status (2026-12-18):** todos os itens deste audit foram corrigidos. Ver seção 9 para o mapa de correções e validações executadas.
 
 ## Resumo executivo
 
@@ -190,3 +192,36 @@ Arquivo: `web/src/components/ui/date-range-picker.tsx` (+ possíveis usos do cal
 - `cd web && npx tsc --noEmit && npx tsc --noEmit -p tsconfig.node.json && npm run lint && npm run build`
 - Reexecutar Playwright nas 4 rotas × 5 resoluções (escuro e claro), conferindo ausência de overflow horizontal (`document.documentElement.scrollWidth <= window.innerWidth`).
 - Repetir com conta sem dados (estados vazios) e com dados (gráficos/tabela preenchidos).
+
+## 9. Correções aplicadas na rodada de implementação
+
+### 9.1 Responsividade e layout
+
+- **2.1 Dashboard — cards de métricas:** grid alterado para `grid-cols-1 sm:grid-cols-2 xl:grid-cols-4` em `web/src/pages/app/dashboard/dashboard.tsx`.
+- **2.2 Dashboard — gráficos:** grid alterado para `grid-cols-1 lg:grid-cols-9`, cards com `min-w-0` e `lg:col-span-6`/`lg:col-span-3` em `dashboard.tsx`, `revenue-chart.tsx` e `popular-products-chart.tsx`.
+- **2.3 Cabeçalho do gráfico de receita:** `CardHeader` empilha no mobile (`flex-col gap-4 sm:flex-row`) e o picker ocupa `w-full sm:w-[300px]` em `revenue-chart.tsx`.
+- **2.4 Date range picker:** novo hook `web/src/hooks/use-media-query.ts`; `numberOfMonths` = 1 no mobile e 2 a partir de `sm`; popover limitado a `max-w-[calc(100vw-2rem)]` com scroll horizontal; botão responsivo em `web/src/components/ui/date-range-picker.tsx`.
+- **2.5 Filtros de Pedidos:** `flex-wrap` no formulário, inputs/select responsivos (`w-full sm:w-[...]`), gaps ajustados, textos de botões ocultos no mobile (`hidden sm:inline`) mantendo ícones e `aria-label`, e sincronização do form com a URL via `useEffect` para o botão "Limpar filtros" em `order-table-filters.tsx`.
+- **2.6 Tabela e paginação:** tabela com `min-w-[960px]`, cabeçalhos `whitespace-nowrap` e dica de scroll horizontal visível abaixo de `lg`; `Pagination` empilha no mobile (`flex-col sm:flex-row`), controles com `flex-wrap` e pluralização "1 item"/"N itens".
+- **2.7 Autenticação:** painel esquerdo `hidden lg:flex`; marca e rodapé compactos (`lg:hidden`); formulários com `mx-auto w-full max-w-[350px]` em `web/src/pages/_layouts/auth.tsx`, `sign-in.tsx` e `sign-up.tsx`.
+- **2.8 Header:** nome do restaurante com `max-w-[40vw] truncate`, `ChevronDown` sem encolher; links de navegação mostram apenas ícones abaixo de `sm`, com `aria-label` ("Início"/"Pedidos") em `header.tsx`, `account-menu.tsx` e `nav-link.tsx`.
+
+### 9.2 Estados vazios, erro e retry
+
+- **3.1 / 1.1:** estados vazios e de erro dedicados nos gráficos; botão "Tentar novamente" (`refetch`) nos erros de receita e produtos populares.
+- **3.2 Pedidos sem resultados:** estado vazio "Nenhum pedido encontrado." com botão "Limpar filtros" quando há filtros ativos; estado de erro "Não foi possível carregar os pedidos." com "Tentar novamente" em `orders.tsx`.
+- **3.3 Cards de métrica:** novo `MetricCardError` com `onRetry` em `metric-card-skeleton.tsx`; os 4 cards tratam `isError` e oferecem retry via `refetch`.
+- **4.2 Paginação:** pluralização corrigida ("1 item"/"N itens") e testes adicionados em `web/src/components/pagination.spec.tsx`.
+
+### 9.3 i18n, tema e acessibilidade
+
+- **4.1 Datas:** `date-range-picker.tsx` usa `ptBR`, formato `dd/MM/yyyy` e placeholder "Selecione um período".
+- **404 e documento:** título da 404 usa o template global; `<html lang="pt-BR">` em `web/index.html`; logs de debug removidos de `sign-in.tsx`/`sign-up.tsx` e mensagens de erro tratadas.
+- **Tema:** `ThemeToggle` com `aria-label`/`title` "Alternar tema" e itens traduzidos ("Claro", "Escuro", "Sistema"); `color-scheme: light/dark` em `web/src/global.css` para controles nativos coerentes.
+- **Acessibilidade:** inputs de filtro com `aria-label`, botões de ícone com rótulos.
+
+### 9.4 Validação executada
+
+- `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.node.json`, `npm run lint`, `npm test -- --run` (7 testes, 2 suítes) e `npm run build` concluídos sem erros.
+- Playwright: 50 capturas (5 rotas × 5 resoluções × temas escuro e claro) em `screenshots/`, todas com `scrollWidth <= innerWidth`, sem spinners presos e com a classe de tema esperada.
+- Fluxos validados via Playwright: picker no mobile (1 mês, dentro da viewport, em português), filtro de pedidos + estado vazio + "Limpar filtros" (sincroniza URL e reset do input), erro/retry nos cards de métrica e em Pedidos, toggle de tema pela UI, tabela com dados mockados (dica de scroll visível abaixo de `lg`) e gráficos com dados mockados (linha, 6 setores e 6 labels renderizados em desktop e mobile).

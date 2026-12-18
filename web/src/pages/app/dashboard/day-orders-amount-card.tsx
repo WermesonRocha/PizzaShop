@@ -4,12 +4,16 @@ import { Utensils } from 'lucide-react'
 import { getDayOrdersAmount } from '@/api/get-day-orders-amount'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-import { MetricCardSkeleton } from './metric-card-skeleton'
+import { MetricCardError, MetricCardSkeleton } from './metric-card-skeleton'
 
 export interface DayOrdersAmountCardProps {}
 
 export function DayOrdersAmountCard() {
-  const { data: dayOrdersAmount } = useQuery({
+  const {
+    data: dayOrdersAmount,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['metrics', 'day-orders-amount'],
     queryFn: getDayOrdersAmount,
   })
@@ -42,6 +46,8 @@ export function DayOrdersAmountCard() {
               &nbsp;em relação a ontem
             </p>
           </>
+        ) : isError ? (
+          <MetricCardError onRetry={() => refetch()} />
         ) : (
           <MetricCardSkeleton />
         )}

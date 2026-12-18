@@ -43,19 +43,18 @@ export function SignUp() {
           onClick: () => navigate(`/sign-in?email=${email}`),
         },
       })
-    } catch (error) {
-      console.log({ error })
+    } catch {
       toast.error('Erro ao cadastrar restaurante.')
     }
   }
   return (
     <>
       <Helmet title="Cadastro" />
-      <div className="p-8">
-        <Button variant="ghost" asChild className="absolute right-4 top-8">
+      <div className="w-full p-4 sm:p-8">
+        <Button variant="ghost" asChild className="absolute right-4 top-6">
           <Link to="/sign-in">Fazer login</Link>
         </Button>
-        <div className="flex w-[350px] flex-col justify-center gap-6">
+        <div className="mx-auto flex w-full max-w-[350px] flex-col justify-center gap-6">
           <div className="flex flex-col gap-2 text-center">
             <h1 className="text-2xl font-semibold tracking-tighter">
               Criar conta grátis

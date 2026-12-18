@@ -4,12 +4,16 @@ import { DollarSign } from 'lucide-react'
 import { getMonthCanceledOrdersAmount } from '@/api/get-month-canceled-orders-amount'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-import { MetricCardSkeleton } from './metric-card-skeleton'
+import { MetricCardError, MetricCardSkeleton } from './metric-card-skeleton'
 
 export interface MonthCanceledOrdersAmountCardProps {}
 
 export function MonthCanceledOrdersAmountCard() {
-  const { data: monthCanceledOrdersAmount } = useQuery({
+  const {
+    data: monthCanceledOrdersAmount,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['metrics', 'month-canceled-orders-amount'],
     queryFn: getMonthCanceledOrdersAmount,
   })
@@ -44,6 +48,8 @@ export function MonthCanceledOrdersAmountCard() {
               &nbsp;em relação ao mês passado
             </p>
           </>
+        ) : isError ? (
+          <MetricCardError onRetry={() => refetch()} />
         ) : (
           <MetricCardSkeleton />
         )}

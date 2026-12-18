@@ -22,14 +22,16 @@ export function Pagination({
 }: PaginationProps) {
   const pages = Math.ceil(totalCount / perPage) || 1
 
+  const totalItemsLabel = totalCount === 1 ? '1 item' : `${totalCount} itens`
+
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <span className="text-sm text-muted-foreground">
-        Total de {totalCount} item(s)
+        Total de {totalItemsLabel}
       </span>
 
-      <div className="flex items-center gap-6 lg:gap-8">
-        <div className="flex text-sm font-medium">
+      <div className="flex flex-wrap items-center gap-3 gap-y-2 sm:gap-6 lg:gap-8">
+        <div className="whitespace-nowrap text-sm font-medium">
           Página {pageIndex + 1} de {pages}
         </div>
 

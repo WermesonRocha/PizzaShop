@@ -33,12 +33,13 @@ export function PopularProductsChart() {
     data: popularProducts,
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ['metrics', 'popular-products'],
     queryFn: getPopularProducts,
   })
   return (
-    <Card className="col-span-3">
+    <Card className="min-w-0 lg:col-span-3">
       <CardHeader className="pb-8">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base font-medium">
@@ -54,10 +55,17 @@ export function PopularProductsChart() {
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         ) : isError ? (
-          <div className="flex h-[240px] w-full items-center justify-center">
+          <div className="flex h-[240px] w-full flex-col items-center justify-center gap-2">
             <p className="text-sm text-muted-foreground">
               Não foi possível carregar os produtos populares.
             </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="text-xs font-medium text-primary underline underline-offset-4"
+            >
+              Tentar novamente
+            </button>
           </div>
         ) : popularProducts && popularProducts.length > 0 ? (
           <ResponsiveContainer width="100%" height={240}>
