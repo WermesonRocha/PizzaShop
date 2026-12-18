@@ -99,8 +99,8 @@ export function OpeningHours() {
         </Label>
       </div>
 
-      <div className="rounded-md border">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-md border">
+        <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b">
               <th className="p-2 text-left">Dia</th>

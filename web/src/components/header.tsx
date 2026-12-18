@@ -21,7 +21,7 @@ export function Header({ unreadCount = 0 }: { unreadCount?: number }) {
 
   return (
     <div className="border-b">
-      <div className="flex h-16 items-center gap-3 px-4 sm:gap-6 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-3 px-4 sm:gap-6 sm:px-6">
         <Pizza className="h-6 w-6 shrink-0" />
 
         <Separator orientation="vertical" className="h-6" />

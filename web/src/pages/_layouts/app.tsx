@@ -83,7 +83,7 @@ export function AppLayout() {
         <Header unreadCount={unreadCount} />
         <CommandPalette />
 
-        <div className="flex flex-1 flex-col gap-4 p-8 pt-6">
+        <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col gap-4 p-4 pt-6 sm:p-6 lg:p-8 lg:pt-6">
           <Outlet />
         </div>
       </div>

@@ -150,6 +150,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               onClick={() => approveOrderFn({ orderId: order.orderId })}
               variant="outline"
               size="xs"
+              className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
             >
               <ArrowRight className="mr-2 h-3 w-3" />
               Aprovar
@@ -162,6 +163,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               onClick={() => dispatchOrderFn({ orderId: order.orderId })}
               variant="outline"
               size="xs"
+              className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
             >
               <ArrowRight className="mr-2 h-3 w-3" />
               Em entrega
@@ -174,6 +176,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               onClick={() => deliverOrderFn({ orderId: order.orderId })}
               variant="outline"
               size="xs"
+              className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
             >
               <ArrowRight className="mr-2 h-3 w-3" />
               Entregue
@@ -187,7 +190,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               isCancelingOrder
             }
             onClick={() => cancelOrderFn({ orderId: order.orderId })}
-            variant="ghost"
+            variant="destructive"
             size="xs"
           >
             <X className="mr-2 h-3 w-3" />
