@@ -102,3 +102,11 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 
 - Exceções/feriados nos horários de funcionamento (a implementar em spec/plan próprio).
 - Auditoria/logs de alterações de horários (a implementar em spec/plan próprio).
+
+## 6. Acompanhamento (item 3 — Notificações em tempo real)
+
+- Multi-instância (Redis pub/sub) para SSE.
+- Som bloqueado por autoplay até interação do usuário (fallback silencioso).
+- Notificações push/e-mail (item 12).
+- Produção cross-site pode exigir SameSite=None no cookie.
+- Teste dedicado de broadcast na API (atualmente indireto).
