@@ -38,22 +38,30 @@ export const authentication = new Elysia()
       typeof (error as { code?: unknown }).code === 'string'
         ? (error as { code: string }).code
         : code
-    switch (code) {
-      case 'UNAUTHORIZED':
-        set.status = 401
-        return { code: errorCode, message: error.message }
-      case 'NOT_A_MANAGER':
-        set.status = 401
-        return { code: errorCode, message: error.message }
-      case 'FORBIDDEN':
-        set.status = 403
-        return { code: errorCode, message: error.message }
-      case 'NOT_FOUND':
-        set.status = 404
-        return { code: errorCode, message: error.message }
-      case 'BAD_REQUEST':
-        set.status = 400
-        return { code: errorCode, message: error.message }
+
+    if (error instanceof UnauthorizedError || code === 'UNAUTHORIZED') {
+      set.status = 401
+      return { code: errorCode, message: error.message }
+    }
+
+    if (error instanceof NotAManagerError || code === 'NOT_A_MANAGER') {
+      set.status = 401
+      return { code: errorCode, message: error.message }
+    }
+
+    if (error instanceof ForbiddenError || code === 'FORBIDDEN') {
+      set.status = 403
+      return { code: errorCode, message: error.message }
+    }
+
+    if (error instanceof NotFoundError || code === 'NOT_FOUND') {
+      set.status = 404
+      return { code: errorCode, message: error.message }
+    }
+
+    if (error instanceof BadRequestError || code === 'BAD_REQUEST') {
+      set.status = 400
+      return { code: errorCode, message: error.message }
     }
   })
   .use(

@@ -1,8 +1,11 @@
 import { db } from '@/db/connection'
-import { orders } from '@/db/schema'
+import { orders, users, restaurants, products } from '@/db/schema'
 import Elysia, { t } from 'elysia'
 import { authentication } from '../authentication'
 import { orderItems } from '@/db/schema/order-items'
+import { ForbiddenError } from './errors/forbidden-error'
+import { NotFoundError } from './errors/not-found-error'
+import { BadRequestError } from './errors/bad-request-error'
 
 export const createOrder = new Elysia().use(authentication).post(
   '/restaurants/:restaurantId/orders',
@@ -11,9 +14,25 @@ export const createOrder = new Elysia().use(authentication).post(
     const { restaurantId } = params
     const { items } = body
 
+    const user = await db.query.users.findFirst({
+      where: (fields, { eq }) => eq(fields.id, customerId),
+    })
+
+    if (!user || user.role !== 'customer') {
+      throw new ForbiddenError()
+    }
+
+    const restaurant = await db.query.restaurants.findFirst({
+      where: (fields, { eq }) => eq(fields.id, restaurantId),
+    })
+
+    if (!restaurant) {
+      throw new NotFoundError('Restaurant not found.')
+    }
+
     const productsIds = items.map((item) => item.productId)
 
-    const products = await db.query.products.findMany({
+    const productsFound = await db.query.products.findMany({
       where(fields, { eq, and, inArray }) {
         return and(
           eq(fields.restaurantId, restaurantId),
@@ -23,10 +42,13 @@ export const createOrder = new Elysia().use(authentication).post(
     })
 
     const orderProducts = items.map((item) => {
-      const product = products.find((product) => product.id === item.productId)
+      const product = productsFound.find((product) => product.id === item.productId)
 
       if (!product) {
-        throw new Error('Not all products are available in this restaurant.')
+        throw new BadRequestError(
+          'Not all products are available in this restaurant.',
+          'PRODUCT_NOT_AVAILABLE',
+        )
       }
 
       return {
@@ -71,9 +93,10 @@ export const createOrder = new Elysia().use(authentication).post(
     body: t.Object({
       items: t.Array(
         t.Object({
-          productId: t.String(),
-          quantity: t.Integer(),
+          productId: t.String({ minLength: 1 }),
+          quantity: t.Integer({ minimum: 1, maximum: 99 }),
         }),
+        { minItems: 1, maxItems: 50 },
       ),
     }),
     params: t.Object({
