@@ -4,7 +4,7 @@ Data: 2026-12-18
 Escopo: rotas `/` (Dashboard), `/orders` (Pedidos), `/sign-in`, `/sign-up` e 404.
 Resoluções capturadas em `screenshots/` (pasta ignorada pelo Git): `1920x1080`, `1440x900`, `1024x768`, `768x1024` e `390x844`, temas escuro e claro.
 
-> **Status (2026-12-18):** todos os itens deste audit foram corrigidos. Ver seção 9 para o mapa de correções e validações executadas.
+> **Status (2026-12-18):** ✅ PLANO EXECUTADO — todos os itens do audit foram aplicados e validados. Ver seção 9 para o mapa de correções, evidências e comandos de validação.
 
 ## Resumo executivo
 

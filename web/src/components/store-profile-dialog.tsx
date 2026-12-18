@@ -91,8 +91,7 @@ export function StoreProfileDialog() {
     try {
       await updateProfileFn({ description, name })
       toast.success('Perfil atualizado com sucesso!')
-    } catch (error) {
-      console.log({ error })
+    } catch {
       toast.error(
         'Ocorreu um erro ao atualizar perfil, tente novamente em instantes.',
       )
