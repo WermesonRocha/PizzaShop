@@ -66,6 +66,33 @@ Escopo: painel do parceiro (web) + API.
 - Exportação rápida da lista de pedidos.
 - Skeletons/estados vazios já padronizados (feito no audit de UI).
 
-## 3. Observações
-- Documento de conhecimento; não versionado por decisão do time (pode ser commitado depois).
-- Base para priorização e planejamento de sprints.
+## 4. Ordem de execução (próximos passos)
+
+Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (`docs/superpowers/plans/`).
+
+### Prioridade alta
+1. Gestão de cardápio (UI) — spec/plan: `2026-12-18-menu-management-*` (em andamento).
+2. Horários de funcionamento.
+3. Notificações em tempo real.
+4. Impressão de comanda/cozinha.
+5. Multi-usuário e papéis.
+
+### Prioridade média
+6. Gestão de estoque/ingredientes.
+7. Cupons e promoções.
+8. Relatórios exportáveis.
+9. Avaliações com resposta.
+10. Agendamento de pedidos.
+11. Tracking de entrega.
+12. Notificações push/e-mail.
+
+### Prioridade baixa / estratégicas
+13. Multi-loja (franquia).
+14. Programa de fidelidade.
+15. Integração de pagamento.
+16. Onboarding assistido.
+17. Auditoria/logs.
+18. Chat com cliente.
+
+### Tarefa 19 — Quick wins de UX
+19. Resolução de todos os Quick wins (busca global/atalhos, filtros salvos, paginação com itens por página, exportação CSV, skeletons/estados vazios padronizados).
