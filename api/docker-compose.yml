@@ -9,6 +9,7 @@ services:
       - POSTGRES_USER=docker
       - POSTGRES_PASSWORD=docker
       - POSTGRES_DB=pizzashop
+      - TZ=America/Sao_Paulo
     volumes:
       - postgres_data:/bitnami/postgresql
 
@@ -20,6 +21,7 @@ services:
       - POSTGRES_USER=docker
       - POSTGRES_PASSWORD=docker
       - POSTGRES_DB=pizzashop_test
+      - TZ=America/Sao_Paulo
     volumes:
       - postgres_test_data:/bitnami/postgresql
 

@@ -48,15 +48,18 @@ export const openingHours = new Elysia().use(authentication).get(
       const existingDays = new Set(hours.map((h) => h.dayOfWeek))
       const missing = DEFAULT_HOURS.filter((h) => !existingDays.has(h.dayOfWeek))
       if (missing.length > 0) {
-        await db.insert(restaurantOpeningHours).values(
-          missing.map((h) => ({
-            restaurantId,
-            dayOfWeek: h.dayOfWeek,
-            openTime: h.openTime,
-            closeTime: h.closeTime,
-            closed: h.closed,
-          })),
-        )
+        await db
+          .insert(restaurantOpeningHours)
+          .values(
+            missing.map((h) => ({
+              restaurantId,
+              dayOfWeek: h.dayOfWeek,
+              openTime: h.openTime,
+              closeTime: h.closeTime,
+              closed: h.closed,
+            })),
+          )
+          .onConflictDoNothing()
       }
       hours = await db.query.restaurantOpeningHours.findMany({
         where: (fields, { eq }) => eq(fields.restaurantId, restaurantId),

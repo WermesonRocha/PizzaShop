@@ -1,5 +1,5 @@
 import { db } from '@/db/connection'
-import { orders } from '@/db/schema'
+import { orders, restaurantOpeningHours, restaurants } from '@/db/schema'
 import Elysia, { t } from 'elysia'
 import { authentication } from '../authentication'
 import { orderItems } from '@/db/schema/order-items'
@@ -28,6 +28,31 @@ export const createOrder = new Elysia().use(authentication).post(
 
     if (!restaurant) {
       throw new NotFoundError('Restaurant not found.')
+    }
+
+    const openingHours = await db.query.restaurantOpeningHours.findMany({
+      where: (fields, { eq }) => eq(fields.restaurantId, restaurantId),
+    })
+
+    if (openingHours.length > 0) {
+      if (restaurant.isManuallyClosed) {
+        throw new BadRequestError('Restaurant is closed.', 'RESTAURANT_CLOSED')
+      }
+      const now = new Date()
+      const day = openingHours.find((h) => h.dayOfWeek === now.getDay())
+      if (day?.closed) {
+        throw new BadRequestError('Restaurant is closed.', 'RESTAURANT_CLOSED')
+      }
+      if (day) {
+        const [oh, om] = day.openTime.split(':').map(Number)
+        const [ch, cm] = day.closeTime.split(':').map(Number)
+        const nowMin = now.getHours() * 60 + now.getMinutes()
+        const openMin = oh * 60 + om
+        const closeMin = ch * 60 + cm
+        if (nowMin < openMin || nowMin >= closeMin) {
+          throw new BadRequestError('Restaurant is closed.', 'RESTAURANT_CLOSED')
+        }
+      }
     }
 
     const productsIds = items.map((item) => item.productId)

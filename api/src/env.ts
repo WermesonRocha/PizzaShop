@@ -19,6 +19,11 @@ export const envSchema = z.object({
           'CORS_ORIGINS deve ser uma lista de URLs separadas por vírgula',
       },
     ),
+  TZ: z.string().default('America/Sao_Paulo'),
 })
 
 export const env = envSchema.parse(process.env)
+
+if (!process.env.TZ) {
+  process.env.TZ = env.TZ
+}

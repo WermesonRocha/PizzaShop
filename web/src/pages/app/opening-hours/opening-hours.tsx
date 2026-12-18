@@ -28,13 +28,15 @@ export function OpeningHours() {
 
   const [hours, setHours] = useState<OpeningHour[]>([])
   const [isManuallyClosed, setIsManuallyClosed] = useState(false)
+  const [initialized, setInitialized] = useState(false)
 
   useEffect(() => {
-    if (data) {
+    if (data && !initialized) {
       setHours(data.hours)
       setIsManuallyClosed(data.isManuallyClosed)
+      setInitialized(true)
     }
-  }, [data])
+  }, [data, initialized])
 
   const { mutateAsync: save, isPending } = useMutation({
     mutationFn: async () => {
@@ -42,6 +44,7 @@ export function OpeningHours() {
     },
     onSuccess: () => {
       toast.success('Horários salvos!')
+      setInitialized(false)
       queryClient.invalidateQueries({ queryKey: ['opening-hours'] })
     },
     onError: () => {
