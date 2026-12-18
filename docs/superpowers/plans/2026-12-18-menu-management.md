@@ -23,9 +23,9 @@
 - Create: `api/drizzle/meta/0003_snapshot.json`
 - Modify: `api/drizzle/meta/_journal.json`
 
-- [ ] **Step 1: Adicionar coluna ao schema** — `available: boolean('available').notNull().default(true)`.
-- [ ] **Step 2: Criar migração SQL** com `ALTER TABLE products ADD COLUMN available boolean NOT NULL DEFAULT true;`.
-- [ ] **Step 3: Registrar no journal** (idx 3) e snapshot.
+- [ ] **Step 1: Adicionar coluna ao schema** — importar `boolean` de `drizzle-orm/pg-core` e adicionar `available: boolean('available').notNull().default(true)`.
+- [ ] **Step 2: Gerar migração** — rodar `bun run generate` (Drizzle-kit) para produzir `0003_*.sql`, snapshot e entrada no `_journal.json`. **Não** editar manualmente snapshot/journal.
+- [ ] **Step 3: Revisar SQL gerado** e commitar artefatos gerados.
 - [ ] **Step 4: Commit** `feat(api): add available column to products`.
 
 ## Task 2: Endpoint `GET /menu`
@@ -35,9 +35,9 @@
 - Modify: `api/src/http/app.ts`
 - Test: `api/test/menu.test.ts`
 
-- [ ] **Step 1: Escrever teste** (gerente autenticado recebe lista ordenada por nome; 401 sem cookie; 403 se cliente).
-- [ ] **Step 2: Implementar** `GET /menu` usando `getManagedRestaurantId()` e `db.query.products.findMany({ where: eq(products.restaurantId, restaurantId), orderBy: asc(products.name) })`.
-- [ ] **Step 3: Montar rota** em `app.ts`.
+- [ ] **Step 1: Escrever teste** (gerente autenticado recebe lista ordenada por nome; 401 sem cookie; 401 se cliente — alinhado a `getManagedRestaurantId`/`NotAManagerError`).
+- [ ] **Step 2: Implementar** `GET /menu` usando `getManagedRestaurantId()` e `db.query.products.findMany({ where: (fields, { eq }) => eq(fields.restaurantId, restaurantId), orderBy: (fields, { asc }) => asc(fields.name) })`, retornando `{ products }` com campos `id, name, description, priceInCents, available, createdAt`.
+- [ ] **Step 3: Montar rota** em `app.ts`: adicionar `import { getMenu } from './routes/get-menu'` e `.use(getMenu)` em `buildApp()`.
 - [ ] **Step 4: Executar testes** e commit.
 
 ## Task 3: Atualizar `PUT /menu` para `available`
@@ -46,25 +46,28 @@
 - Modify: `api/src/http/routes/update-menu.ts`
 
 - [ ] **Step 1: Adicionar `available: t.Optional(t.Boolean())` ao `productSchema`.**
-- [ ] **Step 2: Persistir `available` no insert e update (default true).**
-- [ ] **Step 3: Atualizar testes existentes se necessário.**
-- [ ] **Step 4: Commit**.
+- [ ] **Step 2: Validação R3** — `name: t.String({ minLength: 1, maxLength: 80 })`, `description: t.Optional(t.String({ maxLength: 500 }))`, `price: t.Number({ minimum: 0, maximum: 100000 })`.
+- [ ] **Step 3: Persistir `available`** — insert: `available: product.available ?? true`; update: spread condicional `...(product.available !== undefined && { available: product.available })`.
+- [ ] **Step 4: Atualizar testes** e commit.
 
 ## Task 4: Página `/menu` no web
 
 **Files:**
+- Create: `web/src/api/get-menu.ts`
+- Create: `web/src/api/update-menu.ts`
 - Create: `web/src/pages/app/menu/menu.tsx`
 - Create: `web/src/pages/app/menu/menu-table.tsx`
 - Create: `web/src/pages/app/menu/product-form-dialog.tsx`
+- Create: `web/src/pages/app/menu/delete-product-dialog.tsx`
 - Modify: `web/src/routes.tsx`
 - Modify: `web/src/components/header.tsx`
 
-- [ ] **Step 1: Adicionar rota `/menu` e nav link "Cardápio" (ícone `Utensils` ou `BookOpen`).**
-- [ ] **Step 2: Implementar listagem com React Query (`useQuery` → `GET /menu`), estados loading/erro/vazio.**
-- [ ] **Step 3: Implementar dialog de criação/edição com React Hook Form + Zod (nome, descrição, preço, disponível).**
-- [ ] **Step 4: Implementar exclusão com confirmação e toggle de disponibilidade via `PUT /menu`.**
-- [ ] **Step 5: Feedback via toast e invalidação de cache.**
-- [ ] **Step 6: Responsividade (mobile-first) e acessibilidade.**
+- [ ] **Step 1: Criar client `get-menu.ts`** (GET `/menu` → `{ products }`) e `update-menu.ts` (PUT `/menu` com envelope `{ products: { newOrUpdatedProducts, deletedProductIds } }`), convertendo `priceInCents ↔ reais`.
+- [ ] **Step 2: Adicionar rota `/menu`** em `routes.tsx` e nav link "Cardápio" em `header.tsx` (importar ícone escolhido, ex.: `BookOpen`).
+- [ ] **Step 3: Implementar listagem** com React Query, estados loading/erro/vazio com texto exato "Nenhum produto cadastrado." e botão "Adicionar produto".
+- [ ] **Step 4: Implementar dialog de criação/edição** (React Hook Form + Zod) e dialog de exclusão.
+- [ ] **Step 5: Toggle de disponibilidade** via PUT enviando apenas o produto alterado com `deletedProductIds: []`, invalidando cache ao sucesso.
+- [ ] **Step 6: Feedback via toast**, responsividade e acessibilidade.
 
 ## Task 5: Testes Vitest
 
@@ -91,17 +94,11 @@ git commit -m "feat(menu): add menu management UI"
 
 ## Task 19: Quick wins de UX
 
-**Goal:** Resolver todos os quick wins listados no roadmap.
+Os Quick wins foram extraídos para spec/plan dedicados:
+- `docs/superpowers/specs/2026-12-18-ux-quick-wins-design.md`
+- `docs/superpowers/plans/2026-12-18-ux-quick-wins.md`
 
-**Files:** diversos em `web/src`.
-
-- [ ] **19.1 Busca global e atalhos de teclado** — componente de command palette (`Cmd+K`) para navegar entre rotas e ações rápidas.
-- [ ] **19.2 Filtros salvos** — persistir filtros de pedidos no `localStorage` e restaurar ao abrir.
-- [ ] **19.3 Paginação com "itens por página"** — seletor 10/20/50 na tabela de pedidos.
-- [ ] **19.4 Exportação rápida** — botão "Exportar CSV" na lista de pedidos.
-- [ ] **19.5 Skeletons/estados vazios padronizados** — revisar consistência em todas as páginas (já feito no audit; validar).
-- [ ] **19.6 Testes + build + lint + screenshots** para os quick wins.
-- [ ] **19.7 Commit** `feat(ux): quick wins (search, saved filters, pagination size, export)`.
+Executar somente após a conclusão do item 1 (menu management). Ver Task 19 no plano de quick wins.
 
 ---
 

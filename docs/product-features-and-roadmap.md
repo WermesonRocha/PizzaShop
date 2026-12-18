@@ -68,6 +68,8 @@ Escopo: painel do parceiro (web) + API.
 
 ## 4. Ordem de execução (próximos passos)
 
+Ordem canônica: itens 1–18 por prioridade; item 19 (Quick wins) executa após o item 1.
+
 Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (`docs/superpowers/plans/`).
 
 ### Prioridade alta
@@ -94,5 +96,5 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 17. Auditoria/logs.
 18. Chat com cliente.
 
-### Tarefa 19 — Quick wins de UX
-19. Resolução de todos os Quick wins (busca global/atalhos, filtros salvos, paginação com itens por página, exportação CSV, skeletons/estados vazios padronizados).
+### Tarefa 19 — Quick wins de UX (spec/plan dedicados)
+19. Resolução de todos os Quick wins — ver `docs/superpowers/specs/2026-12-18-ux-quick-wins-design.md` e `docs/superpowers/plans/2026-12-18-ux-quick-wins.md` (executar após item 1).

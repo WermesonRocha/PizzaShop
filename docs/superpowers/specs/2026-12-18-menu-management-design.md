@@ -46,7 +46,7 @@ Criar uma tela no painel do parceiro para cadastrar, editar, remover e ativar/de
 ## 4. Requisitos
 
 ### R1 — Leitura
-- `GET /menu` retorna `{ products: [{ id, name, description, priceInCents, available, createdAt }] }` para o restaurante gerenciado; 401 se não autenticado, 403 se não for gerente.
+- `GET /menu` retorna `{ products: [{ id, name, description, priceInCents, available, createdAt }] }` para o restaurante gerenciado; 401 se não autenticado ou não for gerente (alinhado a `getManagedRestaurantId`/`NotAManagerError`).
 
 ### R2 — Escrita
 - Reutilizar `PUT /menu` existente; adicionar `available` ao schema de produto (opcional, default true) e persistir.
