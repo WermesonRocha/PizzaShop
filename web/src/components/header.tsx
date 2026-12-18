@@ -1,4 +1,4 @@
-import { Home, Pizza, UtensilsCrossed } from 'lucide-react'
+import { BookOpen, Home, Pizza, UtensilsCrossed } from 'lucide-react'
 
 import { AccountMenu } from './account-menu'
 import { NavLink } from './nav-link'
@@ -22,6 +22,11 @@ export function Header() {
           <NavLink to="/orders" aria-label="Pedidos">
             <UtensilsCrossed className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">Pedidos</span>
+          </NavLink>
+
+          <NavLink to="/menu" aria-label="Cardápio">
+            <BookOpen className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">Cardápio</span>
           </NavLink>
         </nav>
 
