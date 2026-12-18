@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2'
-import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { restaurants } from '.'
 import { orderItems } from './order-items'
@@ -11,6 +11,7 @@ export const products = pgTable('products', {
   name: text('name').notNull(),
   description: text('description'),
   priceInCents: integer('price_in_cents').notNull(),
+  available: boolean('available').notNull().default(true),
   restaurantId: text('restaurant_id')
     .references(() => restaurants.id, {
       onDelete: 'cascade',
