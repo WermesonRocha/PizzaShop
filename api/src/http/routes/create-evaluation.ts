@@ -1,13 +1,33 @@
 import Elysia, { t } from 'elysia'
 import { authentication } from '../authentication'
 import { db } from '@/db/connection'
-import { evaluations } from '@/db/schema'
+import { evaluations, users, restaurants } from '@/db/schema'
+import { ForbiddenError } from './errors/forbidden-error'
+import { NotFoundError } from './errors/not-found-error'
 
 export const createEvaluation = new Elysia().use(authentication).post(
   '/evaluations',
   async ({ body, getCurrentUser, set }) => {
     const { sub: userId } = await getCurrentUser()
     const { restaurantId, rate, comment } = body
+
+    const user = await db.query.users.findFirst({
+      where: (fields, { eq }) => eq(fields.id, userId),
+    })
+
+    if (!user || user.role !== 'customer') {
+      throw new ForbiddenError()
+    }
+
+    const restaurant = await db.query.restaurants.findFirst({
+      where: (fields, { eq }) => eq(fields.id, restaurantId),
+    })
+
+    if (!restaurant) {
+      throw new NotFoundError('Restaurant not found.')
+    }
+
+    set.status = 201
 
     await db.insert(evaluations).values({
       restaurantId,
@@ -16,7 +36,6 @@ export const createEvaluation = new Elysia().use(authentication).post(
       comment,
     })
 
-    set.status = 201
   },
   {
     body: t.Object({

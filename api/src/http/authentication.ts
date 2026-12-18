@@ -4,6 +4,9 @@ import jwt from '@elysiajs/jwt'
 import { env } from '@/env'
 import { UnauthorizedError } from './routes/errors/unauthorized-error'
 import { NotAManagerError } from './routes/errors/not-a-manager-error'
+import { ForbiddenError } from './routes/errors/forbidden-error'
+import { NotFoundError } from './routes/errors/not-found-error'
+import { BadRequestError } from './routes/errors/bad-request-error'
 
 const jwtPayloadSchema = t.Object({
   sub: t.String(),
@@ -26,15 +29,31 @@ export const authentication = new Elysia()
   .error({
     UNAUTHORIZED: UnauthorizedError,
     NOT_A_MANAGER: NotAManagerError,
+    FORBIDDEN: ForbiddenError,
+    NOT_FOUND: NotFoundError,
+    BAD_REQUEST: BadRequestError,
   })
   .onError(({ code, error, set }) => {
+    const errorCode =
+      typeof (error as { code?: unknown }).code === 'string'
+        ? (error as { code: string }).code
+        : code
     switch (code) {
       case 'UNAUTHORIZED':
         set.status = 401
-        return { code, message: error.message }
+        return { code: errorCode, message: error.message }
       case 'NOT_A_MANAGER':
         set.status = 401
-        return { code, message: error.message }
+        return { code: errorCode, message: error.message }
+      case 'FORBIDDEN':
+        set.status = 403
+        return { code: errorCode, message: error.message }
+      case 'NOT_FOUND':
+        set.status = 404
+        return { code: errorCode, message: error.message }
+      case 'BAD_REQUEST':
+        set.status = 400
+        return { code: errorCode, message: error.message }
     }
   })
   .use(
