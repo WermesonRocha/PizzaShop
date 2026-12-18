@@ -10,6 +10,11 @@
     "seed": "bun src/db/seed.ts",
     "test": "bun test --preload ./test/setup.ts",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint . --ext ts",
+    "lint:fix": "eslint . --ext ts --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "fix": "npm run format && npm run lint:fix",
     "audit": "bun audit"
   },
   "author": "Diego Fernandes <diego.schell.f@gmail.com>",
@@ -41,6 +46,7 @@
     "eslint-plugin-drizzle": "^0.2.3",
     "eslint_d": "13.1.1",
     "pg": "^8.11.3",
+    "prettier": "^3.10.3",
     "typescript": "5.3.2"
   }
 }
