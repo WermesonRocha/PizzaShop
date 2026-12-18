@@ -5,7 +5,9 @@ import { evaluations } from '@/db/schema'
 import { resetDatabase, createUser, createRestaurant } from './helpers/db'
 
 describe('integridade do banco', () => {
-  beforeEach(async () => { await resetDatabase() })
+  beforeEach(async () => {
+    await resetDatabase()
+  })
 
   it('enum order_status não contém approved', async () => {
     const result = await db.execute<{ enumlabel: string }>(sql`
@@ -16,7 +18,11 @@ describe('integridade do banco', () => {
       ORDER BY e.enumsortorder
     `)
     expect(result.map((row) => row.enumlabel)).toEqual([
-      'pending', 'canceled', 'processing', 'delivering', 'delivered',
+      'pending',
+      'canceled',
+      'processing',
+      'delivering',
+      'delivered',
     ])
   })
 
@@ -35,30 +41,52 @@ describe('integridade do banco', () => {
   })
 
   it('rejeita FK para usuário que não é restaurante e aceita restaurante válido', async () => {
-    const customer = await createUser({ name: 'C', email: 'c@example.com', role: 'customer' })
-    const manager = await createUser({ name: 'M', email: 'm@example.com', role: 'manager' })
+    const customer = await createUser({
+      name: 'C',
+      email: 'c@example.com',
+      role: 'customer',
+    })
+    const manager = await createUser({
+      name: 'M',
+      email: 'm@example.com',
+      role: 'manager',
+    })
     const restaurant = await createRestaurant(manager.id)
 
     await expect(
-      db.insert(evaluations).values({
-        customerId: customer.id,
-        restaurantId: manager.id,
-        rate: 5,
-      }).execute(),
+      db
+        .insert(evaluations)
+        .values({
+          customerId: customer.id,
+          restaurantId: manager.id,
+          rate: 5,
+        })
+        .execute(),
     ).rejects.toThrow()
 
     await expect(
-      db.insert(evaluations).values({
-        customerId: customer.id,
-        restaurantId: restaurant.id,
-        rate: 5,
-      }).execute(),
+      db
+        .insert(evaluations)
+        .values({
+          customerId: customer.id,
+          restaurantId: restaurant.id,
+          rate: 5,
+        })
+        .execute(),
     ).resolves.toBeDefined()
   })
 
   it('rejeita inserir pedido com status approved via SQL', async () => {
-    const customer = await createUser({ name: 'C2', email: 'c2@example.com', role: 'customer' })
-    const manager = await createUser({ name: 'M2', email: 'm2@example.com', role: 'manager' })
+    const customer = await createUser({
+      name: 'C2',
+      email: 'c2@example.com',
+      role: 'customer',
+    })
+    const manager = await createUser({
+      name: 'M2',
+      email: 'm2@example.com',
+      role: 'manager',
+    })
     const restaurant = await createRestaurant(manager.id)
 
     await expect(

@@ -1,7 +1,7 @@
 import Elysia, { t } from 'elysia'
 import { authentication } from '../authentication'
 import { db } from '@/db/connection'
-import { evaluations, users, restaurants } from '@/db/schema'
+import { evaluations } from '@/db/schema'
 import { ForbiddenError } from './errors/forbidden-error'
 import { NotFoundError } from './errors/not-found-error'
 
@@ -35,7 +35,6 @@ export const createEvaluation = new Elysia().use(authentication).post(
       rate,
       comment,
     })
-
   },
   {
     body: t.Object({

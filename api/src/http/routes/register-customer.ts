@@ -42,7 +42,12 @@ export const registerCustomer = new Elysia().post(
         .returning()
 
       set.status = 201
-      return { id: user.id, name: user.name, email: user.email, role: user.role }
+      return {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      }
     } catch (error) {
       if ((error as { code?: string }).code === '23505') {
         set.status = 409

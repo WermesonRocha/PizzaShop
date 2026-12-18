@@ -72,7 +72,7 @@ export const authentication = new Elysia()
     }),
   )
   .use(cookie())
-  .derive(({ jwt, cookie, setCookie, removeCookie }) => {
+  .derive(({ jwt, cookie, setCookie }) => {
     return {
       getCurrentUser: async () => {
         const payload = await jwt.verify(cookie.auth)
@@ -84,7 +84,11 @@ export const authentication = new Elysia()
       },
       signUser: async (payload: Static<typeof jwtPayloadSchema>) => {
         const iat = Math.floor(Date.now() / 1000)
-        setCookie('auth', await jwt.sign({ ...payload, iat } as any), buildAuthCookieOptions(env.API_BASE_URL))
+        setCookie(
+          'auth',
+          await jwt.sign({ ...payload, iat } as any),
+          buildAuthCookieOptions(env.API_BASE_URL),
+        )
       },
       signOut: () => {
         setCookie('auth', '', {

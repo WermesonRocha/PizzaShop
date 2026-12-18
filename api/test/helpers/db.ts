@@ -10,7 +10,7 @@ export type User = typeof users.$inferSelect
 export type Restaurant = typeof restaurants.$inferSelect
 
 export async function prepareTestDatabase(): Promise<void> {
-  const url = process.env.DB_URL!
+  const url = process.env.DB_URL as string
   const client = postgres(url, { max: 1 })
   try {
     const database = drizzle(client)

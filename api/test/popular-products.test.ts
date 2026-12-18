@@ -9,12 +9,22 @@ import { loginAs } from './helpers/auth'
 const app = buildApp()
 
 describe('popular products', () => {
-  beforeEach(async () => { await resetDatabase() })
+  beforeEach(async () => {
+    await resetDatabase()
+  })
 
   it('returns top 5 ordered by amount desc', async () => {
-    const manager = await createUser({ name: 'Gerente', email: 'g@example.com', role: 'manager' })
+    const manager = await createUser({
+      name: 'Gerente',
+      email: 'g@example.com',
+      role: 'manager',
+    })
     const restaurant = await createRestaurant(manager.id)
-    const customer = await createUser({ name: 'Cliente', email: 'c@example.com', role: 'customer' })
+    const customer = await createUser({
+      name: 'Cliente',
+      email: 'c@example.com',
+      role: 'customer',
+    })
 
     const productDefs = [
       { name: 'P1', count: 3 },
@@ -29,7 +39,11 @@ describe('popular products', () => {
     for (const def of productDefs) {
       const [p] = await db
         .insert(products)
-        .values({ name: def.name, priceInCents: 1000, restaurantId: restaurant.id })
+        .values({
+          name: def.name,
+          priceInCents: 1000,
+          restaurantId: restaurant.id,
+        })
         .returning()
       createdProducts.push(p as { id: string; name: string })
     }
@@ -39,7 +53,11 @@ describe('popular products', () => {
       const product = createdProducts[i]
       const [order] = await db
         .insert(orders)
-        .values({ customerId: customer.id, restaurantId: restaurant.id, totalInCents: 1000 })
+        .values({
+          customerId: customer.id,
+          restaurantId: restaurant.id,
+          totalInCents: 1000,
+        })
         .returning()
       for (let j = 0; j < def.count; j++) {
         await db.insert(orderItems).values({
@@ -53,10 +71,15 @@ describe('popular products', () => {
 
     const cookie = await loginAs(app, manager.id)
     const res = await app.handle(
-      new Request('http://localhost/metrics/popular-products', { headers: { cookie } }),
+      new Request('http://localhost/metrics/popular-products', {
+        headers: { cookie },
+      }),
     )
     expect(res.status).toBe(200)
-    const body = (await res.json()) as Array<{ product: string; amount: number }>
+    const body = (await res.json()) as Array<{
+      product: string
+      amount: number
+    }>
     expect(Array.isArray(body)).toBe(true)
     expect(body.length).toBeLessThanOrEqual(5)
     expect(body[0].amount).toBe(4)
@@ -66,18 +89,28 @@ describe('popular products', () => {
   })
 
   it('propagates db error as 500', async () => {
-    const manager = await createUser({ name: 'Gerente2', email: 'g2@example.com', role: 'manager' })
+    const manager = await createUser({
+      name: 'Gerente2',
+      email: 'g2@example.com',
+      role: 'manager',
+    })
     await createRestaurant(manager.id)
     const cookie = await loginAs(app, manager.id)
 
-    await db.execute(sql.raw('ALTER TABLE "order_items" RENAME TO "order_items_tmp"'))
+    await db.execute(
+      sql.raw('ALTER TABLE "order_items" RENAME TO "order_items_tmp"'),
+    )
     try {
       const res = await app.handle(
-        new Request('http://localhost/metrics/popular-products', { headers: { cookie } }),
+        new Request('http://localhost/metrics/popular-products', {
+          headers: { cookie },
+        }),
       )
       expect(res.status).toBe(500)
     } finally {
-      await db.execute(sql.raw('ALTER TABLE "order_items_tmp" RENAME TO "order_items"'))
+      await db.execute(
+        sql.raw('ALTER TABLE "order_items_tmp" RENAME TO "order_items"'),
+      )
     }
   })
 })

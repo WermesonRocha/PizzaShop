@@ -1,5 +1,5 @@
 import { db } from '@/db/connection'
-import { orders, users, restaurants, products } from '@/db/schema'
+import { orders } from '@/db/schema'
 import Elysia, { t } from 'elysia'
 import { authentication } from '../authentication'
 import { orderItems } from '@/db/schema/order-items'
@@ -42,7 +42,9 @@ export const createOrder = new Elysia().use(authentication).post(
     })
 
     const orderProducts = items.map((item) => {
-      const product = productsFound.find((product) => product.id === item.productId)
+      const product = productsFound.find(
+        (product) => product.id === item.productId,
+      )
 
       if (!product) {
         throw new BadRequestError(

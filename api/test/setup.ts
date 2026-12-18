@@ -9,8 +9,13 @@ process.env.JWT_SECRET_KEY = 'test-secret-key-with-at-least-32-chars!!'
 process.env.RESEND_API_KEY = 're_test_key'
 process.env.CORS_ORIGINS = 'http://localhost:5173'
 
-if (!testDatabaseUrl.includes('pizzashop_test') && !testDatabaseUrl.includes(':5433')) {
-  throw new Error('TEST_DATABASE_URL/DB_URL precisa apontar para o banco de teste (pizzashop_test na porta 5433)')
+if (
+  !testDatabaseUrl.includes('pizzashop_test') &&
+  !testDatabaseUrl.includes(':5433')
+) {
+  throw new Error(
+    'TEST_DATABASE_URL/DB_URL precisa apontar para o banco de teste (pizzashop_test na porta 5433)',
+  )
 }
 
 const { prepareTestDatabase } = await import('./helpers/db')

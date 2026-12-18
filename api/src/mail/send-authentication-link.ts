@@ -1,4 +1,3 @@
-import { env } from '@/env'
 import { resend } from './client'
 import { AuthenticationMagicLinkTemplate } from './templates/authentication-magic-link'
 

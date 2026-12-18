@@ -1,6 +1,8 @@
 import { Elysia } from 'elysia'
 
-export async function requestJson<T extends { handle: (request: Request) => any }>(
+export async function requestJson<
+  T extends { handle: (request: Request) => any },
+>(
   app: T,
   path: string,
   init?: RequestInit & { cookie?: string },
@@ -9,7 +11,7 @@ export async function requestJson<T extends { handle: (request: Request) => any 
 
   if (init?.headers) {
     const h = new Headers(init.headers as any)
-    h.forEach((value, key) => {
+    h.forEach((value: string, key: string) => {
       headers[key] = value
     })
   }

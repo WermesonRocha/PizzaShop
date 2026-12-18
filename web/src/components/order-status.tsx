@@ -1,9 +1,5 @@
 export type OrderStatus =
-  | 'pending'
-  | 'canceled'
-  | 'processing'
-  | 'delivering'
-  | 'delivered'
+  'pending' | 'canceled' | 'processing' | 'delivering' | 'delivered'
 
 interface OrderStatusProps {
   status: OrderStatus

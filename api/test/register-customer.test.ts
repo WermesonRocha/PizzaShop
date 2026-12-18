@@ -13,38 +13,68 @@ describe('register customer', () => {
   })
 
   it('cria cliente com sucesso', async () => {
-    const response = await app.handle(new Request('http://localhost/customers', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Ana', phone: '11999999999', email: 'ana@example.com' }),
-    }))
+    const response = await app.handle(
+      new Request('http://localhost/customers', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Ana',
+          phone: '11999999999',
+          email: 'ana@example.com',
+        }),
+      }),
+    )
 
     expect(response.status).toBe(201)
     const body = await response.json()
-    expect(body).toMatchObject({ name: 'Ana', email: 'ana@example.com', role: 'customer' })
+    expect(body).toMatchObject({
+      name: 'Ana',
+      email: 'ana@example.com',
+      role: 'customer',
+    })
 
-    const created = await db.select().from(users).where(eq(users.email, 'ana@example.com'))
+    const created = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, 'ana@example.com'))
     expect(created).toHaveLength(1)
     expect(created[0].role).toBe('customer')
   })
 
   it('retorna 409 para e-mail duplicado', async () => {
-    await app.handle(new Request('http://localhost/customers', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Ana', phone: '11999999999', email: 'ana@example.com' }),
-    }))
+    await app.handle(
+      new Request('http://localhost/customers', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Ana',
+          phone: '11999999999',
+          email: 'ana@example.com',
+        }),
+      }),
+    )
 
-    const response = await app.handle(new Request('http://localhost/customers', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Outra', phone: '11888888888', email: 'ana@example.com' }),
-    }))
+    const response = await app.handle(
+      new Request('http://localhost/customers', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Outra',
+          phone: '11888888888',
+          email: 'ana@example.com',
+        }),
+      }),
+    )
 
     expect(response.status).toBe(409)
-    expect(await response.json()).toMatchObject({ code: 'EMAIL_ALREADY_EXISTS' })
+    expect(await response.json()).toMatchObject({
+      code: 'EMAIL_ALREADY_EXISTS',
+    })
 
-    const all = await db.select().from(users).where(eq(users.email, 'ana@example.com'))
+    const all = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, 'ana@example.com'))
     expect(all).toHaveLength(1)
   })
 
@@ -53,13 +83,18 @@ describe('register customer', () => {
       { name: 'Ana', phone: '11999999999', email: 'invalido' },
       { name: '', phone: '11999999999', email: 'ana@example.com' },
     ]) {
-      const response = await app.handle(new Request('http://localhost/customers', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      }))
+      const response = await app.handle(
+        new Request('http://localhost/customers', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+      )
       expect(response.status).toBe(400)
-      const json = (await response.json()) as { code: string; issues?: unknown[] }
+      const json = (await response.json()) as {
+        code: string
+        issues?: unknown[]
+      }
       expect(json).toMatchObject({ code: 'VALIDATION_ERROR' })
       expect(Array.isArray(json.issues)).toBe(true)
     }

@@ -14,3 +14,4 @@ public
 *.lock
 bun.lockb
 package-lock.json
+README.md

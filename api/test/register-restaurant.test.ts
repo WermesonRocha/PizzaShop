@@ -68,7 +68,9 @@ describe('register restaurant', () => {
     )
 
     expect(response.status).toBe(409)
-    expect(await response.json()).toMatchObject({ code: 'EMAIL_ALREADY_EXISTS' })
+    expect(await response.json()).toMatchObject({
+      code: 'EMAIL_ALREADY_EXISTS',
+    })
 
     const allUsers = await db.select().from(users)
     const allRestaurants = await db.select().from(restaurants)

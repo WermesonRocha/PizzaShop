@@ -13,3 +13,4 @@ public
 *.ico
 *.lock
 package-lock.json
+README.md

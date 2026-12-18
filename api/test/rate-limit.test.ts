@@ -4,7 +4,11 @@ import { createRateLimiter } from '@/http/rate-limit'
 describe('rate limiter', () => {
   it('permite até o limite, bloqueia com retryAfter e libera após a janela', () => {
     let current = 0
-    const limiter = createRateLimiter({ limit: 2, windowMs: 1000, now: () => current })
+    const limiter = createRateLimiter({
+      limit: 2,
+      windowMs: 1000,
+      now: () => current,
+    })
     expect(limiter.check('k').allowed).toBe(true)
     expect(limiter.check('k').allowed).toBe(true)
     const blocked = limiter.check('k')
@@ -16,7 +20,11 @@ describe('rate limiter', () => {
 
   it('remove chaves expiradas na limpeza periódica', () => {
     let current = 0
-    const limiter = createRateLimiter({ limit: 2, windowMs: 1000, now: () => current })
+    const limiter = createRateLimiter({
+      limit: 2,
+      windowMs: 1000,
+      now: () => current,
+    })
     limiter.check('antigo')
     expect(limiter.size()).toBe(1)
     current += 2000

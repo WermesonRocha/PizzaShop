@@ -14,7 +14,10 @@ export const envSchema = z.object({
       (origins) =>
         origins.length > 0 &&
         origins.every((origin) => z.string().url().safeParse(origin).success),
-      { message: 'CORS_ORIGINS deve ser uma lista de URLs separadas por vírgula' },
+      {
+        message:
+          'CORS_ORIGINS deve ser uma lista de URLs separadas por vírgula',
+      },
     ),
 })
 

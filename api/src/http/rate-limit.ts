@@ -25,8 +25,11 @@ export function createRateLimiter(options: RateLimiterOptions): {
     }
 
     for (const [key, timestamps] of store) {
-      const valid = timestamps.filter((timestamp) => timestamp > current - windowMs)
+      const valid = timestamps.filter(
+        (timestamp) => timestamp > current - windowMs,
+      )
       if (valid.length === 0) {
+        // eslint-disable-next-line drizzle/enforce-delete-with-where
         store.delete(key)
       } else {
         store.set(key, valid)
