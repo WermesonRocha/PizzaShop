@@ -1,7 +1,7 @@
 # Gestão de Cardápio (UI) — Especificação Técnica
 
 - **Data**: 2026-12-18
-- **Status**: Proposto (aguardando aprovação antes da implementação)
+- **Status**: Executado (2026-12-18)
 - **Escopo**: Web (`web/`) + API (`api/`) — rota `/menu` (nova) no painel do parceiro
 - **Prioridade**: Alta (item 1 do roadmap)
 
