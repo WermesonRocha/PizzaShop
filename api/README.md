@@ -41,6 +41,9 @@ O servidor HTTP escuta em `http://localhost:3333`. O `docker-compose.yml` sobe o
 | `dev` | `bun --watch src/http/server.ts` | Inicia o servidor com reload |
 | `migrate` | `bun src/db/migrate.ts` | Aplica as migrações da pasta `drizzle` |
 | `seed` | `bun src/db/seed.ts` | Reseta o banco e insere dados fictícios |
+| `test` | `bun test --preload ./test/setup.ts` | Executa a suíte de testes automatizados |
+| `typecheck` | `tsc --noEmit` | Verifica tipos TypeScript |
+| `audit` | `bun audit` | Audita dependências |
 
 ## Variáveis de ambiente
 
@@ -51,21 +54,22 @@ Validadas com zod em `src/env.ts` (a API não inicia se faltarem ou forem invál
 | `API_BASE_URL` | URL válida |
 | `AUTH_REDIRECT_URL` | URL válida |
 | `DB_URL` | URL válida não vazia |
-| `JWT_SECRET_KEY` | string não vazia |
+| `JWT_SECRET_KEY` | segredo com mínimo de 32 caracteres |
 | `RESEND_API_KEY` | string não vazia |
+| `CORS_ORIGINS` | lista de URLs separadas por vírgula (obrigatória) |
 
 ## Banco de dados
 
 - **ORM/schema**: Drizzle ORM em `src/db/schema` (tabelas `users`, `restaurants`, `products`, `orders`, `order_items`, `evaluations`, `auth_links`; enums `user_role` e `order_status`).
-- **Migrações**: SQL em `drizzle/` (`0000_broken_madelyne_pryor.sql` e `0001_soft_frog_thor.sql`), aplicadas por `src/db/migrate.ts`.
+- **Migrações**: SQL em `drizzle/` (`0000_broken_madelyne_pryor.sql`, `0001_soft_frog_thor.sql` e `0002_security_integrity_fixes.sql`), aplicadas por `src/db/migrate.ts`.
 - **Seed**: limpa as tabelas e cria dados fictícios (clientes, gerente, restaurante, produtos, pedidos e itens).
 - Valores monetários são persistidos em centavos (`price_in_cents`, `total_in_cents`).
 
 ## Autenticação
 
-- Login passwordless: `POST /authenticate` cria um código único em `auth_links`; `GET /auth-links/authenticate?code=&redirect=` valida o código (7 dias, uso único), grava o cookie `auth` com JWT (`{ sub, restaurantId? }`, `httpOnly`, 7 dias) e redireciona para o front-end.
+- Login passwordless: `POST /authenticate` cria um código único em `auth_links`; o magic link é enviado pelo Resend, tem validade de 15 minutos e uso único; `POST /authenticate` responde `200 { ok: true }` sem enumerar e-mails; `GET /auth-links/authenticate?code=` valida o código, grava o cookie `auth` com JWT (`{ sub, restaurantId? }`) e redireciona para o front-end usando sempre `AUTH_REDIRECT_URL`.
+- Cookie `auth`: `HttpOnly`, `SameSite=Lax`, `Secure` em HTTPS, `Path=/` e `Max-Age=604800` (7 dias); `signOut` limpa o cookie com `Path=/`.
 - `src/http/authentication.ts` expõe `getCurrentUser`, `signUser`, `signOut` e `getManagedRestaurantId`; erros `UnauthorizedError` e `NotAManagerError` retornam HTTP `401` com `code: 'UNAUTHORIZED'` ou `'NOT_A_MANAGER'`.
-- O envio de e-mail pelo Resend está implementado no cliente/template (`src/mail`), mas a chamada de envio em `send-authentication-link.ts` está comentada; no estado atual o link é apenas registrado no console.
 
 ## Rotas
 
@@ -74,7 +78,7 @@ Validadas com zod em `src/env.ts` (a API não inicia se faltarem ou forem invál
 | Método e rota | Descrição |
 |---|---|
 | `POST /restaurants` | Cria gerente e restaurante |
-| `POST /customers` | Cadastra cliente (módulo existe, mas não está registrado em `server.ts`) |
+| `POST /customers` | Cadastra cliente (retorna `201`) |
 | `POST /authenticate` | Solicita magic link por e-mail |
 | `GET /auth-links/authenticate` | Valida o código, autentica e redireciona |
 | `POST /sign-out` | Remove o cookie de sessão |
@@ -110,4 +114,11 @@ Validadas com zod em `src/env.ts` (a API não inicia se faltarem ou forem invál
 
 ## Verificação
 
-Sem testes automatizados configurados em `package.json`. Verificação manual: `bun run migrate`, `bun run seed` e `bun run dev`.
+- Toda a suíte exige o `postgres_test` ativo: o preload (`./test/setup.ts`) aplica migrações e valida que `DB_URL` aponta para o banco de teste.
+- Comandos:
+  - `docker compose up -d postgres_test`
+  - `bun run test`
+  - `bun run typecheck`
+  - `bun run audit`
+- Observação: `bun run audit` pode reportar vulnerabilidades high/critical, em grande parte em dependências transitivas/ferramentas de desenvolvimento (ex.: drizzle-kit, eslint) que exigem upgrades de major não aplicados; não bloqueia a suíte de testes.
+- Verificação manual: `bun run migrate`, `bun run seed` e `bun run dev`.

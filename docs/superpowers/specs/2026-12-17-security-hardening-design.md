@@ -239,3 +239,10 @@ Classes de erro em `api/src/http/routes/errors/`, mapeadas no `onError` do plugi
 | Open redirect e validade do magic link | Phishing/redirect para domínio arbitrário e uso tardio de link vazado | Ignorar `query.redirect` e redirecionar sempre para `AUTH_REDIRECT_URL`; validade de 15 minutos e uso único; sem log do código | Código ainda trafega na URL do e-mail e histórico do navegador; mitigado por validade curta e uso único |
 | Upgrades de dependências com breaking changes | Regressões em API/Web | Ordem incremental, testes/typecheck/build/lint antes e depois, auditoria reexecutada | Vulnerabilidades sem correção disponível devem ser registradas e mitigadas antes da entrega |
 | Suíte de testes depende de Docker/PostgreSQL de teste | CI/local sem `postgres_test` falha | Documentar `docker compose up -d postgres_test`; guard que impede apontar para banco de dev; helpers isolados | Necessidade de provisionar serviço no CI |
+
+## 9. Melhorias futuras registradas (front-end)
+
+- **Proteção de rotas mais robusta**: substituir o guard atual do `AppLayout` por um componente reutilizável de proteção de rota (ex.: `ProtectedRoute`) com verificação de sessão e de papel (`role === 'manager'`), além de cache global de autenticação para evitar chamadas repetidas a `/me`.
+- **Distinção de perfis**: bloquear/redirecionar usuários autenticados que não sejam `manager` (ex.: exibir “Acesso não autorizado” em vez de apenas redirecionar para `/sign-in`).
+- **Aplicação do cliente final**: o front-end atual cobre apenas o painel do parceiro (manager). A experiência de pedidos para clientes finais ainda não existe e deve ser um app/área separada, consumindo os endpoints públicos já disponíveis (`POST /customers`, `POST /restaurants/:restaurantId/orders`).
+- **Permissões/roles**: hoje existem apenas `manager` e `customer` no banco. Papéis administrativos (admin/superadmin) e telas de gestão de permissões ainda não foram implementados.

@@ -1,0 +1,71 @@
+# PizzaShop — Funcionalidades e Roadmap de Produto
+
+Data: 2026-12-18
+Escopo: painel do parceiro (web) + API.
+
+## 1. Funcionalidades existentes
+
+### Autenticação e conta
+- Cadastro de restaurante (`/sign-up`) e cadastro de cliente (API).
+- Login por magic link por e-mail (`/sign-in` → envio de link → autenticação), com sessão via cookie.
+- Logout.
+- Perfil do gerente: visualização e edição (dialog "Perfil da loja").
+- Leitura dos dados do restaurante gerenciado.
+
+### Painel do parceiro (web)
+- **Dashboard** (`/`):
+  - Cards de métricas: receita do mês, pedidos do mês, pedidos do dia, cancelamentos do mês (com variação percentual).
+  - Gráfico de receita diária no período (date range picker, pt-BR).
+  - Gráfico de produtos populares (pizza).
+  - Estados de loading/erro/vazio e retry.
+- **Pedidos** (`/orders`):
+  - Listagem paginada com filtros por ID, cliente e status.
+  - Ações de ciclo de vida: aprovar, cancelar, despachar, marcar como entregue.
+  - Detalhes do pedido em dialog (cliente, telefone, e-mail, tempo, itens, subtotais, total).
+  - Estados de loading/erro/vazio e "Limpar filtros".
+- Cardápio: API `update-menu` (back-end pronto; sem tela dedicada no front atual).
+- Avaliações: criação e leitura.
+- Tema claro/escuro/sistema com persistência.
+- Layouts responsivos (mobile/tablet/desktop) sem overflow horizontal.
+
+### Back-end (API)
+- CORS, rate limit e autenticação por cookie.
+- CRUD de pedidos e transições de status.
+- Métricas agregadas (receita, pedidos, cancelamentos, produtos populares, receita por período).
+- Envio de e-mail de autenticação.
+
+## 2. Novas funcionalidades propostas
+
+### Prioridade alta (valor direto ao parceiro)
+1. Gestão de cardápio (UI) — hoje só existe API `update-menu`; criar tela para cadastrar/editar/remover produtos, categorias, preços, fotos e disponibilidade.
+2. Horários de funcionamento — abrir/fechar loja, horários por dia, pausa temporária, modo "fechado".
+3. Notificações em tempo real — SSE/WebSocket para novos pedidos e mudanças de status, com som/alerta e badge no header.
+4. Impressão de comanda/cozinha — botão para imprimir ticket ao aprovar pedido.
+5. Multi-usuário e papéis — admin, cozinha, entregador; permissões por rota/ação.
+
+### Prioridade média (crescimento e operação)
+6. Gestão de estoque/ingredientes — baixa automática por item vendido, alertas de estoque baixo.
+7. Cupons e promoções — desconto por percentual/valor, frete grátis, validade, limite de uso.
+8. Relatórios exportáveis — CSV/PDF de pedidos, faturamento por período, top produtos; comparativo semana a semana.
+9. Avaliações com resposta — parceiro responde avaliações; moderação e destaque.
+10. Agendamento de pedidos — cliente escolhe horário de entrega/retirada; calendário no painel.
+11. Tracking de entrega — mapa com posição do entregador e ETA para o cliente.
+12. Notificações push/e-mail — novos pedidos, avaliação recebida, relatório semanal.
+
+### Prioridade baixa / estratégicas
+13. Multi-loja (franquia) — um gerente gerencia várias unidades com seletor de loja.
+14. Programa de fidelidade — pontos por pedido, resgate de descontos.
+15. Integração de pagamento — Pix, cartão, conciliação automática de pedidos pagos.
+16. Onboarding assistido — wizard de configuração inicial (dados, cardápio, horários).
+17. Auditoria/logs — histórico de ações (quem aprovou/cancelou pedido e quando).
+18. Chat com cliente — mensagens vinculadas ao pedido.
+
+### Quick wins de UX
+- Busca global e atalhos de teclado no painel.
+- Filtros salvos e paginação com "itens por página".
+- Exportação rápida da lista de pedidos.
+- Skeletons/estados vazios já padronizados (feito no audit de UI).
+
+## 3. Observações
+- Documento de conhecimento; não versionado por decisão do time (pode ser commitado depois).
+- Base para priorização e planejamento de sprints.

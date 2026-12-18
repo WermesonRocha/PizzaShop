@@ -1,0 +1,16 @@
+node_modules
+dist
+build
+coverage
+*.min.js
+*.min.css
+screenshots
+public
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.ico
+*.lock
+package-lock.json
+README.md

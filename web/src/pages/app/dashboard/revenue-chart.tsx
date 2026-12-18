@@ -29,7 +29,12 @@ export function RevenueChart() {
     from: subDays(new Date(), 7),
     to: new Date(),
   })
-  const { data: dailyRevenueInPeriod } = useQuery({
+  const {
+    data: dailyRevenueInPeriod,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['metrics', 'daily-revenue-in-period', dateRange],
     queryFn: () =>
       getDailyRevenueInPeriod({
@@ -44,8 +49,8 @@ export function RevenueChart() {
   }, [dailyRevenueInPeriod])
 
   return (
-    <Card className="col-span-6">
-      <CardHeader className="flex-row items-center justify-between pb-8">
+    <Card className="min-w-0 lg:col-span-6">
+      <CardHeader className="flex-col gap-4 space-y-0 pb-8 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <CardTitle className="text-base font-medium">
             Receita no período
@@ -53,22 +58,31 @@ export function RevenueChart() {
           <CardDescription>Receita diária no período</CardDescription>
         </div>
 
-        <div className="flex items-center gap-3">
-          <Label>Período</Label>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+          <Label className="shrink-0">Período</Label>
           <DateRangePicker date={dateRange} onDateChange={setDateRange} />
         </div>
       </CardHeader>
 
       <CardContent>
-        {chartData && chartData.length === 0 && (
-          <div className="flex-1 flex-col justify-center">
-            <p className="text-sm text-muted-foreground">
-              Não há receita no período buscado!
-            </p>
+        {isLoading ? (
+          <div className="flex h-[240px] w-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
-        )}
-
-        {chartData && chartData.length > 0 ? (
+        ) : isError ? (
+          <div className="flex h-[240px] w-full flex-col items-center justify-center gap-2">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar a receita do período.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="text-xs font-medium text-primary underline underline-offset-4"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : chartData && chartData.length > 0 ? (
           <ResponsiveContainer width="100%" height={240}>
             <LineChart data={chartData} style={{ fontSize: 12 }}>
               <XAxis dataKey="date" tickLine={false} axisLine={false} dy={16} />
@@ -98,7 +112,9 @@ export function RevenueChart() {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-[240px] w-full items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              Não há receita no período buscado!
+            </p>
           </div>
         )}
       </CardContent>

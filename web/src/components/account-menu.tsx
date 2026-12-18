@@ -44,14 +44,16 @@ export function AccountMenu() {
         <DropdownMenuTrigger asChild>
           <Button
             variant="outline"
-            className="flex select-none items-center gap-2"
+            className="flex min-w-0 select-none items-center gap-2"
           >
             {isLoadingManagerRestaurant ? (
-              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-4 w-40 max-w-[40vw]" />
             ) : (
-              managedRestaurant?.name
+              <span className="max-w-[40vw] truncate">
+                {managedRestaurant?.name}
+              </span>
             )}
-            <ChevronDown className="h-4 w-4" />
+            <ChevronDown className="h-4 w-4 shrink-0" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">

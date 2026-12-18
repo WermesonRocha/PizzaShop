@@ -2,25 +2,39 @@ import Elysia, { t } from 'elysia'
 import { db } from '@/db/connection'
 import { authLinks } from '@/db/schema'
 import { createId } from '@paralleldrive/cuid2'
-// import { resend } from '@/mail/client'
-// import { AuthenticationMagicLinkTemplate } from '@/mail/templates/authentication-magic-link'
 import { env } from '@/env'
-import { UnauthorizedError } from './errors/unauthorized-error'
+import { eq } from 'drizzle-orm'
+import { createRateLimiter } from '../rate-limit'
+import { sendAuthenticationEmail } from '@/mail/send-authentication-link'
+
+const limiter = createRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 })
 
 export const sendAuthenticationLink = new Elysia().post(
   '/authenticate',
-  async ({ body }) => {
+  async ({ body, set }) => {
     const { email } = body
+    const normalizedEmail = email.trim().toLowerCase()
+
+    const rateLimit = limiter.check(normalizedEmail)
+    if (!rateLimit.allowed) {
+      set.status = 429
+      return {
+        code: 'TOO_MANY_REQUESTS',
+        message: 'Muitas solicitações. Tente novamente em instantes.',
+      }
+    }
 
     const userFromEmail = await db.query.users.findFirst({
       where(fields, { eq }) {
-        return eq(fields.email, email)
+        return eq(fields.email, normalizedEmail)
       },
     })
 
     if (!userFromEmail) {
-      throw new UnauthorizedError()
+      return { ok: true }
     }
+
+    await db.delete(authLinks).where(eq(authLinks.userId, userFromEmail.id))
 
     const authLinkCode = createId()
 
@@ -33,17 +47,22 @@ export const sendAuthenticationLink = new Elysia().post(
     authLink.searchParams.set('code', authLinkCode)
     authLink.searchParams.set('redirect', env.AUTH_REDIRECT_URL)
 
-    console.log(authLink.toString())
+    // TODO: remove this debug log before production
+    if (process.env.DEBUG_AUTH_LINK === 'true') {
+      console.log(authLink.toString())
+    }
 
-    // await resend.emails.send({
-    //   from: 'Pizza Shop <naoresponda@fala.dev>',
-    //   to: email,
-    //   subject: '[Pizza Shop] Link para login',
-    //   react: AuthenticationMagicLinkTemplate({
-    //     userEmail: email,
-    //     authLink: authLink.toString(),
-    //   }),
-    // })
+    try {
+      await sendAuthenticationEmail({
+        to: normalizedEmail,
+        authLink: authLink.toString(),
+      })
+    } catch {
+      await db.delete(authLinks).where(eq(authLinks.code, authLinkCode))
+      console.error('Falha ao enviar e-mail de autenticação.')
+    }
+
+    return { ok: true }
   },
   {
     body: t.Object({

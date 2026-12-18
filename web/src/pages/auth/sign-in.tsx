@@ -31,23 +31,21 @@ export function SignIn() {
   async function handleSignIn(data: SignInForm) {
     try {
       await authenticateFn({ email: data.email })
-      console.log({ data })
       toast.success('Enviamos um link de autenticação para seu e-mail', {
         action: { label: 'Reenviar', onClick: () => handleSignIn(data) },
       })
-    } catch (error) {
-      console.log({ error })
-      toast.error('Credenciais inválidas.')
+    } catch {
+      toast.error('Não foi possível enviar o link de autenticação.')
     }
   }
   return (
     <>
       <Helmet title="Login" />
-      <div className="p-8">
-        <Button variant="ghost" asChild className="absolute right-4 top-8">
+      <div className="w-full p-4 sm:p-8">
+        <Button variant="ghost" asChild className="absolute right-4 top-6">
           <Link to="/sign-up">Novo estabelecimento</Link>
         </Button>
-        <div className="flex w-[350px] flex-col justify-center gap-6">
+        <div className="mx-auto flex w-full max-w-[350px] flex-col justify-center gap-6">
           <div className="flex flex-col gap-2 text-center">
             <h1 className="text-2xl font-semibold tracking-tighter">
               Acessar painel

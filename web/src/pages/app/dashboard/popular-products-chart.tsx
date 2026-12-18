@@ -29,12 +29,17 @@ const COLORS = [
 ]
 
 export function PopularProductsChart() {
-  const { data: popularProducts } = useQuery({
+  const {
+    data: popularProducts,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['metrics', 'popular-products'],
     queryFn: getPopularProducts,
   })
   return (
-    <Card className="col-span-3">
+    <Card className="min-w-0 lg:col-span-3">
       <CardHeader className="pb-8">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base font-medium">
@@ -45,7 +50,24 @@ export function PopularProductsChart() {
       </CardHeader>
 
       <CardContent>
-        {popularProducts ? (
+        {isLoading ? (
+          <div className="flex h-[240px] w-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : isError ? (
+          <div className="flex h-[240px] w-full flex-col items-center justify-center gap-2">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível carregar os produtos populares.
+            </p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="text-xs font-medium text-primary underline underline-offset-4"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        ) : popularProducts && popularProducts.length > 0 ? (
           <ResponsiveContainer width="100%" height={240}>
             <PieChart style={{ fontSize: 12 }}>
               <CartesianGrid vertical={false} className="stroke-muted" />
@@ -95,7 +117,7 @@ export function PopularProductsChart() {
                 {popularProducts.map((_, index) => (
                   <Cell
                     key={`cell-${index}`}
-                    fill={COLORS[index]}
+                    fill={COLORS[index % COLORS.length]}
                     className="stroke-background hover:opacity-80"
                   />
                 ))}
@@ -104,7 +126,9 @@ export function PopularProductsChart() {
           </ResponsiveContainer>
         ) : (
           <div className="flex h-[240px] w-full items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">
+              Nenhum produto vendido no período!
+            </p>
           </div>
         )}
       </CardContent>

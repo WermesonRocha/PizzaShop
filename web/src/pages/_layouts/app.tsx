@@ -1,5 +1,5 @@
 import { isAxiosError } from 'axios'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 
 import { Header } from '@/components/header'
@@ -7,8 +7,34 @@ import { api } from '@/lib/axios'
 
 export function AppLayout() {
   const navigate = useNavigate()
+  const [authStatus, setAuthStatus] = useState<
+    'loading' | 'authenticated' | 'unauthenticated'
+  >('loading')
 
   useEffect(() => {
+    let isActive = true
+
+    // Verifica a sessão antes de renderizar as rotas privadas.
+    api
+      .get('/me')
+      .then(() => {
+        if (isActive) {
+          setAuthStatus('authenticated')
+        }
+      })
+      .catch((error) => {
+        if (isAxiosError(error)) {
+          const status = error.response?.status
+          const code = error.response?.data?.code
+          if (status === 401 && code === 'UNAUTHORIZED') {
+            navigate('/sign-in', { replace: true })
+          }
+        }
+        if (isActive) {
+          setAuthStatus('unauthenticated')
+        }
+      })
+
     /**
      * 1º caso: Ao ocorrer sucesso na requisição, apenas retorna a mesma
      * 2º caso: Ao ocorrer erro na requisição, verificar se o mesmo se trata de erro de autenticação. Caso sim, navegar para a página de Auth
@@ -23,12 +49,26 @@ export function AppLayout() {
             navigate('/sign-in', { replace: true })
           }
         }
+        return Promise.reject(error)
       },
     )
     return () => {
+      isActive = false
       api.interceptors.response.eject(interceptorId)
     }
   }, [navigate])
+
+  if (authStatus === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-muted-foreground">Carregando...</p>
+      </div>
+    )
+  }
+
+  if (authStatus === 'unauthenticated') {
+    return null
+  }
 
   return (
     <div className="flex min-h-screen flex-col antialiased">

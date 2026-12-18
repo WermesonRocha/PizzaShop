@@ -5,14 +5,8 @@ import { authentication } from '../authentication'
 
 export const getEvaluations = new Elysia().use(authentication).get(
   '/evaluations',
-  async ({ query, set, getCurrentUser }) => {
-    const { restaurantId } = await getCurrentUser()
-
-    if (!restaurantId) {
-      set.status = 401
-
-      throw new Error('User is not a restaurant manager.')
-    }
+  async ({ query, getManagedRestaurantId }) => {
+    const restaurantId = await getManagedRestaurantId()
 
     const { pageIndex } = z
       .object({
@@ -21,6 +15,7 @@ export const getEvaluations = new Elysia().use(authentication).get(
       .parse(query)
 
     const evaluations = await db.query.evaluations.findMany({
+      where: (fields, { eq }) => eq(fields.restaurantId, restaurantId),
       offset: pageIndex * 10,
       limit: 10,
       orderBy: (evaluations, { desc }) => desc(evaluations.createdAt),

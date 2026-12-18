@@ -5,11 +5,12 @@ import { db } from '@/db/connection'
 import { authLinks } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { UnauthorizedError } from './errors/unauthorized-error'
+import { env } from '@/env'
 
 export const authenticateFromLink = new Elysia().use(authentication).get(
   '/auth-links/authenticate',
   async ({ signUser, query, set }) => {
-    const { code, redirect } = query
+    const { code } = query
 
     const authLinkFromCode = await db.query.authLinks.findFirst({
       where(fields, { eq }) {
@@ -21,7 +22,7 @@ export const authenticateFromLink = new Elysia().use(authentication).get(
       throw new UnauthorizedError()
     }
 
-    if (dayjs().diff(authLinkFromCode.createdAt, 'days') > 7) {
+    if (dayjs().diff(authLinkFromCode.createdAt, 'minutes') > 15) {
       throw new UnauthorizedError()
     }
 
@@ -38,12 +39,12 @@ export const authenticateFromLink = new Elysia().use(authentication).get(
 
     await db.delete(authLinks).where(eq(authLinks.code, code))
 
-    set.redirect = redirect
+    set.redirect = env.AUTH_REDIRECT_URL
   },
   {
     query: t.Object({
       code: t.String(),
-      redirect: t.String(),
+      redirect: t.Optional(t.String()),
     }),
   },
 )

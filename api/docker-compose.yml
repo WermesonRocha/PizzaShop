@@ -1,10 +1,10 @@
-version: '3.7'
+version: "3.7"
 
 services:
   postgres:
     image: bitnami/postgresql:latest
     ports:
-      - '5432:5432'
+      - "5432:5432"
     environment:
       - POSTGRES_USER=docker
       - POSTGRES_PASSWORD=docker
@@ -12,5 +12,17 @@ services:
     volumes:
       - postgres_data:/bitnami/postgresql
 
+  postgres_test:
+    image: bitnami/postgresql:latest
+    ports:
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=docker
+      - POSTGRES_PASSWORD=docker
+      - POSTGRES_DB=pizzashop_test
+    volumes:
+      - postgres_test_data:/bitnami/postgresql
+
 volumes:
   postgres_data:
+  postgres_test_data:

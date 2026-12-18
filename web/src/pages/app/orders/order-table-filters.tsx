@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Search, X } from 'lucide-react'
+import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
@@ -41,6 +42,14 @@ export function OrderTableFilters() {
       },
     })
 
+  useEffect(() => {
+    reset({
+      customerName: customerName ?? '',
+      orderId: orderId ?? '',
+      status: status ?? 'all',
+    })
+  }, [customerName, orderId, status, reset])
+
   function handleFilter({ customerName, orderId, status }: OrderFiltersSchema) {
     setSearchParams((state) => {
       if (customerName) {
@@ -77,17 +86,19 @@ export function OrderTableFilters() {
   return (
     <form
       onSubmit={handleSubmit(handleFilter)}
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
     >
       <span className="text-sm font-semibold">Filtros:</span>
       <Input
+        aria-label="ID do pedido"
         placeholder="ID do pedido"
-        className="h-8 w-auto"
+        className="h-8 w-full sm:w-[140px] lg:w-auto"
         {...register('orderId')}
       />
       <Input
+        aria-label="Nome do cliente"
         placeholder="Nome do cliente"
-        className="h-8 w-[320px]"
+        className="h-8 w-full sm:w-[200px] lg:w-[320px]"
         {...register('customerName')}
       />
       {/* Como não é um input HTML nativo, a forma de registrar no form deve ser diferente  */}
@@ -102,7 +113,10 @@ export function OrderTableFilters() {
             value={value}
             disabled={disabled}
           >
-            <SelectTrigger className="h-8 w-[180px]">
+            <SelectTrigger
+              aria-label="Status do pedido"
+              className="h-8 w-full sm:w-[140px] lg:w-[180px]"
+            >
               <SelectValue />
             </SelectTrigger>
 
@@ -118,9 +132,14 @@ export function OrderTableFilters() {
         )}
       />
 
-      <Button type="submit" variant="secondary" size="xs">
-        <Search className="mr-2 h-4 w-4" />
-        Filtrar resultados
+      <Button
+        type="submit"
+        variant="secondary"
+        size="xs"
+        aria-label="Filtrar resultados"
+      >
+        <Search className="h-4 w-4 sm:mr-2" />
+        <span className="hidden sm:inline">Filtrar resultados</span>
       </Button>
 
       <Button
@@ -128,9 +147,10 @@ export function OrderTableFilters() {
         onClick={handleClearFilters}
         variant="outline"
         size="xs"
+        aria-label="Remover filtros"
       >
-        <X className="mr-2 h-4 w-4" />
-        Remover filtros
+        <X className="h-4 w-4 sm:mr-2" />
+        <span className="hidden sm:inline">Remover filtros</span>
       </Button>
     </form>
   )

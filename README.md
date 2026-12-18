@@ -38,7 +38,8 @@ npm run dev        # Vite (http://localhost:5173)
 | `API_BASE_URL` | URL pública da API |
 | `AUTH_REDIRECT_URL` | URL do front-end para redirecionamento pós-login |
 | `DB_URL` | Connection string do PostgreSQL |
-| `JWT_SECRET_KEY` | Segredo de assinatura do JWT |
+| `JWT_SECRET_KEY` | Segredo de assinatura do JWT (mínimo de 32 caracteres) |
+| `CORS_ORIGINS` | Lista de origens permitidas pelo CORS (URLs separadas por vírgula) |
 | `RESEND_API_KEY` | Chave do provedor de e-mail |
 
 **Web**:
@@ -60,5 +61,5 @@ Endpoints, modelo de dados e detalhes de cada módulo estão documentados em [`a
 
 ## Verificação
 
-- **API**: sem suíte automatizada configurada; execução manual via `bun run migrate`, `bun run seed` e `bun run dev`.
-- **Web**: `npm test` (Vitest), `npm run build` e `npm run lint`.
+- **API**: `docker compose up -d postgres_test`, `bun run test`, `bun run typecheck`, `bun run audit`.
+- **Web**: `npm test -- --run`, `npm run build`, `npm run lint`, `npm run audit`.

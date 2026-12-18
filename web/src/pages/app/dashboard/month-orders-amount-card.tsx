@@ -4,12 +4,16 @@ import { Utensils } from 'lucide-react'
 import { getMonthOrdersAmount } from '@/api/get-month-orders-amount'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
-import { MetricCardSkeleton } from './metric-card-skeleton'
+import { MetricCardError, MetricCardSkeleton } from './metric-card-skeleton'
 
 export interface MonthOrdersAmountCardProps {}
 
 export function MonthOrdersAmountCard() {
-  const { data: monthOrdersAmount } = useQuery({
+  const {
+    data: monthOrdersAmount,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['metrics', 'month-orders-amount'],
     queryFn: getMonthOrdersAmount,
   })
@@ -42,6 +46,8 @@ export function MonthOrdersAmountCard() {
               &nbsp;em relação ao mês passado
             </p>
           </>
+        ) : isError ? (
+          <MetricCardError onRetry={() => refetch()} />
         ) : (
           <MetricCardSkeleton />
         )}
