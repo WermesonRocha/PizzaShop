@@ -1,0 +1,1 @@
+ALTER TABLE "restaurants" ADD COLUMN "auto_print_on_approve" boolean DEFAULT false NOT NULL;

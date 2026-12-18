@@ -26,6 +26,7 @@ import { Textarea } from './ui/textarea'
 const storeProfileSchema = z.object({
   name: z.string().min(1),
   description: z.string().nullable(),
+  autoPrintOnApprove: z.boolean().optional(),
 })
 
 type StoreProfileSchema = z.infer<typeof storeProfileSchema>
@@ -46,12 +47,14 @@ export function StoreProfileDialog() {
   } = useForm<StoreProfileSchema>({
     resolver: zodResolver(storeProfileSchema),
     values: {
+      autoPrintOnApprove: managedRestaurant?.autoPrintOnApprove ?? false,
       description: managedRestaurant?.description ?? '',
       name: managedRestaurant?.name ?? '',
     },
   })
 
   function updateManagedRestaurantCache({
+    autoPrintOnApprove,
     description,
     name,
   }: StoreProfileSchema) {
@@ -63,8 +66,9 @@ export function StoreProfileDialog() {
         ['managed-restaurant'],
         {
           ...cached,
-          name,
+          autoPrintOnApprove: autoPrintOnApprove ?? cached.autoPrintOnApprove,
           description,
+          name,
         },
       )
     }
@@ -85,11 +89,12 @@ export function StoreProfileDialog() {
   })
 
   async function handleUpdateProfile({
+    autoPrintOnApprove,
     description,
     name,
   }: StoreProfileSchema) {
     try {
-      await updateProfileFn({ description, name })
+      await updateProfileFn({ autoPrintOnApprove, description, name })
       toast.success('Perfil atualizado com sucesso!')
     } catch {
       toast.error(
@@ -125,6 +130,23 @@ export function StoreProfileDialog() {
               id="description"
               {...register('description')}
             />
+          </div>
+
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label className="text-right" htmlFor="autoPrintOnApprove">
+              Imprimir ao aprovar
+            </Label>
+            <div className="col-span-3 flex items-center gap-2">
+              <input
+                id="autoPrintOnApprove"
+                type="checkbox"
+                className="h-4 w-4"
+                {...register('autoPrintOnApprove')}
+              />
+              <span className="text-sm text-muted-foreground">
+                Imprime a comanda automaticamente ao aprovar um pedido.
+              </span>
+            </div>
           </div>
         </div>
 

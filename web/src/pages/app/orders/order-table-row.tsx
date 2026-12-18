@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { addDays, formatDistanceToNow } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ArrowRight, Search, X } from 'lucide-react'
@@ -16,7 +16,6 @@ import { OrderStatus } from '@/components/order-status'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { TableCell, TableRow } from '@/components/ui/table'
-import { useAutoPrintPreference } from '@/hooks/use-auto-print-preference'
 
 import { OrderDetails } from './order-details'
 
@@ -31,7 +30,12 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
     restaurant: Awaited<ReturnType<typeof getManagedRestaurant>>
   } | null>(null)
   const queryClient = useQueryClient()
-  const { enabled: autoPrint } = useAutoPrintPreference()
+  const { data: managedRestaurant } = useQuery({
+    queryKey: ['managed-restaurant'],
+    queryFn: getManagedRestaurant,
+    staleTime: Infinity,
+  })
+  const autoPrint = managedRestaurant?.autoPrintOnApprove ?? false
 
   useEffect(() => {
     if (printData) {

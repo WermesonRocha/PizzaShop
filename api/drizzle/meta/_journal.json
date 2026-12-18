@@ -36,6 +36,13 @@
       "when": 1797630325952,
       "tag": "0004_fat_nebula",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1797633505738,
+      "tag": "0005_fuzzy_inertia",
+      "breakpoints": true
     }
   ]
 }

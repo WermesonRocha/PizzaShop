@@ -8,13 +8,15 @@ export const updateProfile = new Elysia().use(authentication).put(
   '/profile',
   async ({ getManagedRestaurantId, set, body }) => {
     const restaurantId = await getManagedRestaurantId()
-    const { name, description } = body
+    const { name, description, autoPrintOnApprove } = body
 
     await db
       .update(restaurants)
       .set({
         name,
         description,
+        ...(autoPrintOnApprove !== undefined && { autoPrintOnApprove }),
+        updatedAt: new Date(),
       })
       .where(eq(restaurants.id, restaurantId))
 
@@ -24,6 +26,7 @@ export const updateProfile = new Elysia().use(authentication).put(
     body: t.Object({
       name: t.String(),
       description: t.Optional(t.String()),
+      autoPrintOnApprove: t.Optional(t.Boolean()),
     }),
   },
 )

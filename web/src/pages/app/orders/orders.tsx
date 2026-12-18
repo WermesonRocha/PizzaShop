@@ -13,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { useAutoPrintPreference } from '@/hooks/use-auto-print-preference'
 
 import { OrderTableFilters } from './order-table-filters'
 import { OrderTableRow } from './order-table-row'
@@ -21,8 +20,6 @@ import { OrderTableSkeleton } from './order-table-skeleton'
 
 export function Orders() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { enabled: autoPrint, setEnabled: setAutoPrint } =
-    useAutoPrintPreference()
   const pageIndex = z.coerce
     .number()
     .transform((page) => page - 1)
@@ -74,16 +71,6 @@ export function Orders() {
 
         <div className="space-y-2.5">
           <OrderTableFilters />
-
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
-            <input
-              type="checkbox"
-              checked={autoPrint}
-              onChange={(e) => setAutoPrint(e.target.checked)}
-              className="h-4 w-4"
-            />
-            Imprimir automaticamente ao aprovar
-          </label>
 
           {isError ? (
             <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-md border px-4 text-center">

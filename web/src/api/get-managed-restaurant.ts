@@ -1,12 +1,13 @@
 import { api } from '@/lib/axios'
 
 export interface GetManagedRestaurantResponse {
-  id: string
-  name: string
+  autoPrintOnApprove: boolean
   createdAt: Date | null
-  updatedAt: Date | null
   description: string | null
+  id: string
   managerId: string | null
+  name: string
+  updatedAt: Date | null
 }
 
 export async function getManagedRestaurant() {

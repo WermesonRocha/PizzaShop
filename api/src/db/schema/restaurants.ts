@@ -14,6 +14,7 @@ export const restaurants = pgTable('restaurants', {
     onDelete: 'set null',
   }),
   isManuallyClosed: boolean('is_manually_closed').notNull().default(false),
+  autoPrintOnApprove: boolean('auto_print_on_approve').notNull().default(false),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 })
