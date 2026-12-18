@@ -6,9 +6,10 @@ import { and, eq, inArray } from 'drizzle-orm'
 
 const productSchema = t.Object({
   id: t.Optional(t.String()),
-  name: t.String(),
-  description: t.Optional(t.String()),
-  price: t.Number({ minimum: 0 }),
+  name: t.String({ minLength: 1, maxLength: 80 }),
+  description: t.Optional(t.String({ maxLength: 500 })),
+  price: t.Number({ minimum: 0, maximum: 100000 }),
+  available: t.Optional(t.Boolean()),
 })
 
 export const updateMenu = new Elysia().use(authentication).put(
@@ -50,6 +51,7 @@ export const updateMenu = new Elysia().use(authentication).put(
               name: product.name,
               description: product.description,
               priceInCents: product.price * 100,
+              ...(product.available !== undefined && { available: product.available }),
             })
             .where(
               and(
@@ -75,6 +77,7 @@ export const updateMenu = new Elysia().use(authentication).put(
             description: product.description,
             priceInCents: product.price * 100,
             restaurantId,
+            available: product.available ?? true,
           }
         }),
       )
