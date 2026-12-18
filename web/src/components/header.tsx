@@ -1,4 +1,4 @@
-import { BookOpen, Home, Pizza, UtensilsCrossed } from 'lucide-react'
+import { BookOpen, Clock, Home, Pizza, UtensilsCrossed } from 'lucide-react'
 
 import { AccountMenu } from './account-menu'
 import { NavLink } from './nav-link'
@@ -27,6 +27,11 @@ export function Header() {
           <NavLink to="/menu" aria-label="Cardápio">
             <BookOpen className="h-4 w-4 shrink-0" />
             <span className="hidden sm:inline">Cardápio</span>
+          </NavLink>
+
+          <NavLink to="/opening-hours" aria-label="Horários">
+            <Clock className="h-4 w-4 shrink-0" />
+            <span className="hidden sm:inline">Horários</span>
           </NavLink>
         </nav>
 

@@ -1,7 +1,7 @@
 # Horários de Funcionamento — Especificação Técnica
 
 - **Data**: 2026-12-18
-- **Status**: Proposto (aguardando aprovação antes da implementação)
+- **Status**: Executado (2026-12-18)
 - **Escopo**: Web (`web/`) + API (`api/`) — rota `/opening-hours` no painel do parceiro
 - **Prioridade**: Alta (item 2 do roadmap)
 
