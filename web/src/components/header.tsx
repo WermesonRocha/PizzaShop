@@ -4,8 +4,11 @@ import {
   Clock,
   Home,
   Pizza,
+  Users as UsersIcon,
   UtensilsCrossed,
 } from 'lucide-react'
+
+import { useAuth } from '@/hooks/use-auth'
 
 import { AccountMenu } from './account-menu'
 import { NavLink } from './nav-link'
@@ -13,6 +16,9 @@ import { ThemeToggle } from './theme/theme-toggle'
 import { Separator } from './ui/separator'
 
 export function Header({ unreadCount = 0 }: { unreadCount?: number }) {
+  const user = useAuth()
+  const isAdminOrManager = user?.role === 'admin' || user?.role === 'manager'
+
   return (
     <div className="border-b">
       <div className="flex h-16 items-center gap-3 px-4 sm:gap-6 sm:px-6">
@@ -31,15 +37,24 @@ export function Header({ unreadCount = 0 }: { unreadCount?: number }) {
             <span className="hidden sm:inline">Pedidos</span>
           </NavLink>
 
-          <NavLink to="/menu" aria-label="Cardápio">
-            <BookOpen className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">Cardápio</span>
-          </NavLink>
+          {isAdminOrManager && (
+            <>
+              <NavLink to="/menu" aria-label="Cardápio">
+                <BookOpen className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">Cardápio</span>
+              </NavLink>
 
-          <NavLink to="/opening-hours" aria-label="Horários">
-            <Clock className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">Horários</span>
-          </NavLink>
+              <NavLink to="/opening-hours" aria-label="Horários">
+                <Clock className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">Horários</span>
+              </NavLink>
+
+              <NavLink to="/users" aria-label="Equipe">
+                <UsersIcon className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">Equipe</span>
+              </NavLink>
+            </>
+          )}
         </nav>
 
         <div className="ml-auto flex min-w-0 items-center gap-2">

@@ -26,6 +26,12 @@ export const authenticateFromLink = new Elysia().use(authentication).get(
       throw new UnauthorizedError()
     }
 
+    const user = await db.query.users.findFirst({
+      where(fields, { eq }) {
+        return eq(fields.id, authLinkFromCode.userId)
+      },
+    })
+
     const managedRestaurant = await db.query.restaurants.findFirst({
       where(fields, { eq }) {
         return eq(fields.managerId, authLinkFromCode.userId)
@@ -33,8 +39,9 @@ export const authenticateFromLink = new Elysia().use(authentication).get(
     })
 
     await signUser({
+      restaurantId: managedRestaurant?.id ?? user?.restaurantId ?? undefined,
+      role: user?.role ?? 'customer',
       sub: authLinkFromCode.userId,
-      restaurantId: managedRestaurant?.id,
     })
 
     await db.delete(authLinks).where(eq(authLinks.code, code))

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
 
+import { RoleGuard } from './components/role-guard'
 import { AppLayout } from './pages/_layouts/app'
 import { AuthLayout } from './pages/_layouts/auth'
 import { NotFound } from './pages/404'
@@ -7,6 +8,7 @@ import { Dashboard } from './pages/app/dashboard/dashboard'
 import { Menu } from './pages/app/menu/menu'
 import { OpeningHours } from './pages/app/opening-hours/opening-hours'
 import { Orders } from './pages/app/orders/orders'
+import { Users } from './pages/app/users/users'
 import { SignIn } from './pages/auth/sign-in'
 import { SignUp } from './pages/auth/sign-up'
 import { Error } from './pages/error'
@@ -27,11 +29,27 @@ export const router = createBrowserRouter([
       },
       {
         path: '/menu',
-        element: <Menu />,
+        element: (
+          <RoleGuard allowed={['admin', 'manager']}>
+            <Menu />
+          </RoleGuard>
+        ),
       },
       {
         path: '/opening-hours',
-        element: <OpeningHours />,
+        element: (
+          <RoleGuard allowed={['admin', 'manager']}>
+            <OpeningHours />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/users',
+        element: (
+          <RoleGuard allowed={['admin', 'manager']}>
+            <Users />
+          </RoleGuard>
+        ),
       },
     ],
   },

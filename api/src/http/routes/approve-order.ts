@@ -5,12 +5,15 @@ import { orders } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { UnauthorizedError } from './errors/unauthorized-error'
 import { broadcast } from '../events'
+import { requireRole } from '../authorization'
 
 export const approveOrder = new Elysia().use(authentication).patch(
   '/orders/:id/approve',
-  async ({ getManagedRestaurantId, set, params }) => {
+  async ({ getRestaurantId, getCurrentUser, set, params }) => {
     const { id: orderId } = params
-    const restaurantId = await getManagedRestaurantId()
+    const restaurantId = await getRestaurantId()
+    const { role } = await getCurrentUser()
+    requireRole(role, 'admin', 'kitchen', 'manager')
 
     const order = await db.query.orders.findFirst({
       where(fields, { eq, and }) {

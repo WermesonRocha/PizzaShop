@@ -11,6 +11,15 @@ import { BadRequestError } from './routes/errors/bad-request-error'
 const jwtPayloadSchema = t.Object({
   sub: t.String(),
   restaurantId: t.Optional(t.String()),
+  role: t.Optional(
+    t.Union([
+      t.Literal('admin'),
+      t.Literal('manager'),
+      t.Literal('kitchen'),
+      t.Literal('delivery'),
+      t.Literal('customer'),
+    ]),
+  ),
   iat: t.Optional(t.Number()),
   exp: t.Optional(t.Number()),
 })
@@ -80,7 +89,11 @@ export const authentication = new Elysia()
           throw new UnauthorizedError()
         }
 
-        return payload as { sub: string; restaurantId?: string }
+        return payload as {
+          sub: string
+          restaurantId?: string
+          role?: 'admin' | 'manager' | 'kitchen' | 'delivery' | 'customer'
+        }
       },
       signUser: async (payload: Static<typeof jwtPayloadSchema>) => {
         const iat = Math.floor(Date.now() / 1000)
@@ -102,8 +115,19 @@ export const authentication = new Elysia()
   .derive(({ getCurrentUser }) => {
     return {
       getManagedRestaurantId: async () => {
-        const { restaurantId } = await getCurrentUser()
-        if (!restaurantId) {
+        const { restaurantId, role } = await getCurrentUser()
+        if (!restaurantId || (role !== 'manager' && role !== 'admin')) {
+          throw new NotAManagerError()
+        }
+        return restaurantId
+      },
+      getRestaurantId: async () => {
+        const { restaurantId, role } = await getCurrentUser()
+        if (
+          !restaurantId ||
+          !role ||
+          !['admin', 'manager', 'kitchen', 'delivery'].includes(role)
+        ) {
           throw new NotAManagerError()
         }
         return restaurantId

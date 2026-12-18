@@ -6,6 +6,7 @@ import { registerRestaurant } from './routes/register-restaurant'
 import { registerCustomer } from './routes/register-customer'
 import { sendAuthenticationLink } from './routes/send-authentication-link'
 import { createOrder } from './routes/create-order'
+import { acceptStaffInvite } from './routes/accept-staff-invite'
 import { approveOrder } from './routes/approve-order'
 import { cancelOrder } from './routes/cancel-order'
 import { getOrders } from './routes/get-orders'
@@ -17,6 +18,7 @@ import { authentication } from './authentication'
 import { getProfile } from './routes/get-profile'
 import { authenticateFromLink } from './routes/authenticate-from-link'
 import { getMenu } from './routes/get-menu'
+import { inviteStaff } from './routes/invite-staff'
 import { getManagedRestaurant } from './routes/get-managed-restaurant'
 import { signOut } from './routes/sign-out'
 import { openingHours } from './routes/opening-hours'
@@ -72,7 +74,9 @@ export function buildApp() {
     .use(signOut)
     .use(getProfile)
     .use(getMenu)
+    .use(acceptStaffInvite)
     .use(getManagedRestaurant)
+    .use(inviteStaff)
     .use(registerRestaurant)
     .use(registerCustomer)
     .use(sendAuthenticationLink)

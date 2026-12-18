@@ -6,9 +6,9 @@ import { NotAManagerError } from './errors/not-a-manager-error'
 
 export const getOrderDetails = new Elysia().use(authentication).get(
   '/orders/:id',
-  async ({ getCurrentUser, params }) => {
+  async ({ getCurrentUser, params, getRestaurantId }) => {
     const { id: orderId } = params
-    const { restaurantId } = await getCurrentUser()
+    const restaurantId = await getRestaurantId()
 
     if (!restaurantId) {
       throw new NotAManagerError()

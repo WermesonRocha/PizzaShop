@@ -3,7 +3,13 @@ import { relations } from 'drizzle-orm'
 import { pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { orders } from './orders'
 
-export const userRoleEnum = pgEnum('user_role', ['manager', 'customer'])
+export const userRoleEnum = pgEnum('user_role', [
+  'admin',
+  'manager',
+  'kitchen',
+  'delivery',
+  'customer',
+])
 
 export const users = pgTable('users', {
   id: text('id')
@@ -13,6 +19,7 @@ export const users = pgTable('users', {
   email: text('email').notNull().unique(),
   phone: text('phone'),
   role: userRoleEnum('role').default('customer').notNull(),
+  restaurantId: text('restaurant_id'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 })

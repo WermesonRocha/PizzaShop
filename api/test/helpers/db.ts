@@ -1,5 +1,5 @@
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
-import { sql } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import postgres from 'postgres'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { db } from '@/db/connection'
@@ -25,7 +25,7 @@ export async function prepareTestDatabase(): Promise<void> {
 export async function resetDatabase(): Promise<void> {
   await db.execute(
     sql.raw(
-      'TRUNCATE TABLE order_items, orders, evaluations, products, restaurant_opening_hours, restaurants, auth_links, users RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE order_items, orders, evaluations, products, restaurant_opening_hours, staff_invites, restaurants, auth_links, users RESTART IDENTITY CASCADE',
     ),
   )
 }
@@ -33,16 +33,18 @@ export async function resetDatabase(): Promise<void> {
 export async function createUser(input: {
   name: string
   email: string
-  role?: 'manager' | 'customer'
   phone?: string
+  restaurantId?: string
+  role?: 'admin' | 'customer' | 'delivery' | 'kitchen' | 'manager'
 }): Promise<User> {
   const [user] = await db
     .insert(users)
     .values({
       name: input.name,
       email: input.email,
-      role: input.role ?? 'customer',
       phone: input.phone,
+      restaurantId: input.restaurantId,
+      role: input.role ?? 'customer',
     })
     .returning()
 
@@ -57,6 +59,11 @@ export async function createRestaurant(
     .insert(restaurants)
     .values({ name: name ?? 'Pizza Shop', managerId })
     .returning()
+
+  await db
+    .update(users)
+    .set({ restaurantId: restaurant.id })
+    .where(eq(users.id, managerId))
 
   return restaurant as Restaurant
 }

@@ -43,6 +43,13 @@
       "when": 1797633505738,
       "tag": "0005_fuzzy_inertia",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1797634953744,
+      "tag": "0006_hard_champions",
+      "breakpoints": true
     }
   ]
 }

@@ -7,15 +7,15 @@ import { authentication } from '../authentication'
 
 export const getOrders = new Elysia().use(authentication).get(
   '/orders',
-  async ({ query, getCurrentUser, set }) => {
+  async ({ query, getCurrentUser, set, getRestaurantId }) => {
     const { pageIndex, orderId, customerName, perPage: queryPerPage, status } = query
     const perPage = queryPerPage ?? 10
-    const { restaurantId } = await getCurrentUser()
+    const restaurantId = await getRestaurantId()
 
     if (!restaurantId) {
       set.status = 401
 
-      throw new Error('User is not a restaurant manager.')
+      throw new Error('User is not a restaurant staff member.')
     }
 
     const baseQuery = db

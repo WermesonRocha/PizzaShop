@@ -37,10 +37,18 @@ export const registerRestaurant = new Elysia()
             })
             .returning()
 
-          await tx.insert(restaurants).values({
-            name: restaurantName,
-            managerId: manager.id,
-          })
+          const [restaurant] = await tx
+            .insert(restaurants)
+            .values({
+              name: restaurantName,
+              managerId: manager.id,
+            })
+            .returning()
+
+          await tx
+            .update(users)
+            .set({ restaurantId: restaurant.id })
+            .where(eq(users.id, manager.id))
         })
       } catch (error) {
         if ((error as { code?: string }).code === '23505') {

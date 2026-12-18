@@ -1,12 +1,13 @@
 import { api } from '@/lib/axios'
 
 export interface GetProfileResponse {
+  createdAt: Date | null
+  email: string
   id: string
   name: string
-  email: string
   phone: string | null
-  role: 'manager' | 'customer'
-  createdAt: Date | null
+  restaurantId: string | null
+  role: 'admin' | 'customer' | 'delivery' | 'kitchen' | 'manager'
   updatedAt: Date | null
 }
 

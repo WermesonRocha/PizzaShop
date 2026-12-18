@@ -1,3 +1,4 @@
+export * from './staff-invites'
 export * from './users'
 export * from './restaurants'
 export * from './restaurant-opening-hours'

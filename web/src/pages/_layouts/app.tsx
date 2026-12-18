@@ -2,8 +2,10 @@ import { isAxiosError } from 'axios'
 import { useEffect, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 
+import type { GetProfileResponse } from '@/api/get-profile'
 import { CommandPalette } from '@/components/command-palette'
 import { Header } from '@/components/header'
+import { AuthContext } from '@/hooks/use-auth'
 import { useOrderEvents } from '@/hooks/use-order-events'
 import { api } from '@/lib/axios'
 
@@ -13,15 +15,17 @@ export function AppLayout() {
   const [authStatus, setAuthStatus] = useState<
     'loading' | 'authenticated' | 'unauthenticated'
   >('loading')
+  const [user, setUser] = useState<GetProfileResponse | null>(null)
 
   useEffect(() => {
     let isActive = true
 
     // Verifica a sessão antes de renderizar as rotas privadas.
     api
-      .get('/me')
-      .then(() => {
+      .get<GetProfileResponse>('/me')
+      .then((response) => {
         if (isActive) {
+          setUser(response.data)
           setAuthStatus('authenticated')
         }
       })
@@ -74,13 +78,15 @@ export function AppLayout() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col antialiased">
-      <Header unreadCount={unreadCount} />
-      <CommandPalette />
+    <AuthContext.Provider value={user}>
+      <div className="flex min-h-screen flex-col antialiased">
+        <Header unreadCount={unreadCount} />
+        <CommandPalette />
 
-      <div className="flex flex-1 flex-col gap-4 p-8 pt-6">
-        <Outlet />
+        <div className="flex flex-1 flex-col gap-4 p-8 pt-6">
+          <Outlet />
+        </div>
       </div>
-    </div>
+    </AuthContext.Provider>
   )
 }
