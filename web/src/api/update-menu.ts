@@ -6,6 +6,7 @@ export type UpdateMenuProduct = {
   description?: string
   price: number
   available?: boolean
+  stock?: number
 }
 
 export type UpdateMenuInput = {

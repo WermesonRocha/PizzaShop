@@ -10,6 +10,7 @@ const productSchema = t.Object({
   description: t.Optional(t.String({ maxLength: 500 })),
   price: t.Number({ minimum: 0, maximum: 100000 }),
   available: t.Optional(t.Boolean()),
+  stock: t.Optional(t.Integer({ minimum: 0 })),
 })
 
 export const updateMenu = new Elysia().use(authentication).put(
@@ -52,6 +53,7 @@ export const updateMenu = new Elysia().use(authentication).put(
               description: product.description,
               priceInCents: product.price * 100,
               ...(product.available !== undefined && { available: product.available }),
+              ...(product.stock !== undefined && { stock: product.stock }),
             })
             .where(
               and(
@@ -78,6 +80,7 @@ export const updateMenu = new Elysia().use(authentication).put(
             priceInCents: product.price * 100,
             restaurantId,
             available: product.available ?? true,
+            stock: product.stock ?? 0,
           }
         }),
       )

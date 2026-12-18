@@ -6,6 +6,7 @@ import { orderItems } from '@/db/schema/order-items'
 import { ForbiddenError } from './errors/forbidden-error'
 import { NotFoundError } from './errors/not-found-error'
 import { BadRequestError } from './errors/bad-request-error'
+import { sql } from 'drizzle-orm'
 import { broadcast } from '../events'
 
 export const createOrder = new Elysia().use(authentication).post(
@@ -67,6 +68,14 @@ export const createOrder = new Elysia().use(authentication).post(
       },
     })
 
+    const requestedByProduct = new Map<string, number>()
+    for (const item of items) {
+      requestedByProduct.set(
+        item.productId,
+        (requestedByProduct.get(item.productId) ?? 0) + item.quantity,
+      )
+    }
+
     const orderProducts = items.map((item) => {
       const product = productsFound.find(
         (product) => product.id === item.productId,
@@ -87,12 +96,23 @@ export const createOrder = new Elysia().use(authentication).post(
       }
     })
 
+    // Validate stock availability before creating the order.
+    for (const [productId, quantity] of requestedByProduct) {
+      const product = productsFound.find((p) => p.id === productId)
+      if (!product || product.stock < quantity) {
+        throw new BadRequestError(
+          'Insufficient stock for one or more products.',
+          'PRODUCT_OUT_OF_STOCK',
+        )
+      }
+    }
+
     const totalInCents = orderProducts.reduce((total, orderItem) => {
       return total + orderItem.subtotalInCents
     }, 0)
 
-    const [order] = await db.transaction(async (tx) => {
-      const [insertedOrder] = await tx
+    await db.transaction(async (tx) => {
+      const [order] = await tx
         .insert(orders)
         .values({
           totalInCents,
@@ -107,7 +127,7 @@ export const createOrder = new Elysia().use(authentication).post(
       await tx.insert(orderItems).values(
         orderProducts.map((orderProduct) => {
           return {
-            orderId: insertedOrder.id,
+            orderId: order.id,
             productId: orderProduct.productId,
             priceInCents: orderProduct.unitPriceInCents,
             quantity: orderProduct.quantity,
@@ -115,18 +135,29 @@ export const createOrder = new Elysia().use(authentication).post(
         }),
       )
 
-      return [insertedOrder]
+      // Atomic stock decrement.
+      for (const [productId, quantity] of requestedByProduct) {
+        const result = await tx.execute(
+          sql`UPDATE products SET stock = stock - ${quantity} WHERE id = ${productId} AND stock >= ${quantity} RETURNING id`,
+        )
+        if (!result || (Array.isArray(result) && result.length === 0)) {
+          throw new BadRequestError(
+            'Insufficient stock for one or more products.',
+            'PRODUCT_OUT_OF_STOCK',
+          )
+        }
+      }
+
+      broadcast(restaurantId, 'order.created', {
+        orderId: order.id,
+        status: 'pending',
+        customerName: user.name,
+        totalInCents,
+        createdAt: order.createdAt,
+      })
     })
 
     set.status = 201
-
-    broadcast(restaurantId, 'order.created', {
-      orderId: order.id,
-      status: 'pending',
-      customerName: user.name,
-      totalInCents,
-      createdAt: order.createdAt,
-    })
   },
   {
     body: t.Object({

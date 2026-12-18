@@ -11,6 +11,7 @@ export const products = pgTable('products', {
   name: text('name').notNull(),
   description: text('description'),
   priceInCents: integer('price_in_cents').notNull(),
+  stock: integer('stock').notNull().default(0),
   available: boolean('available').notNull().default(true),
   restaurantId: text('restaurant_id')
     .references(() => restaurants.id, {

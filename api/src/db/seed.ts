@@ -92,6 +92,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -104,6 +105,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -116,6 +118,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -128,6 +131,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -140,6 +144,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -152,6 +157,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -164,6 +170,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -176,6 +183,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
     {
@@ -188,6 +196,7 @@ const availableProducts = await db
         }),
       ),
       restaurantId: restaurant.id,
+      stock: 100,
       description: faker.commerce.productDescription(),
     },
   ])

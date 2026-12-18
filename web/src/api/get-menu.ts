@@ -6,6 +6,7 @@ export type MenuProduct = {
   description: string | null
   priceInCents: number
   available: boolean
+  stock: number
   createdAt: string | null
 }
 

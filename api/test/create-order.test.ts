@@ -30,6 +30,7 @@ describe('create order', () => {
       .values({
         name: 'Pizza',
         priceInCents: 1000,
+        stock: 10,
         restaurantId: restaurant.id,
       })
       .returning()
@@ -74,6 +75,7 @@ describe('create order', () => {
       .values({
         name: 'Pizza',
         priceInCents: 1000,
+        stock: 10,
         restaurantId: restaurant.id,
       })
       .returning()
@@ -107,6 +109,7 @@ describe('create order', () => {
       .values({
         name: 'Pizza',
         priceInCents: 1000,
+        stock: 10,
         restaurantId: restaurant.id,
       })
       .returning()
@@ -140,6 +143,7 @@ describe('create order', () => {
       .values({
         name: 'Pizza',
         priceInCents: 1000,
+        stock: 10,
         restaurantId: restaurant.id,
       })
       .returning()
@@ -196,6 +200,7 @@ describe('create order', () => {
       .values({
         name: 'Pizza',
         priceInCents: 1000,
+        stock: 10,
         restaurantId: restaurant.id,
       })
       .returning()
@@ -274,6 +279,7 @@ describe('create order', () => {
       .values({
         name: 'Pizza B',
         priceInCents: 1000,
+        stock: 10,
         restaurantId: restaurantB.id,
       })
       .returning()

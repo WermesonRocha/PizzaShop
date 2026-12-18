@@ -76,6 +76,7 @@ export function MenuTable({ products }: MenuTableProps) {
             <TableHead>Nome</TableHead>
             <TableHead className="hidden sm:table-cell">Descrição</TableHead>
             <TableHead>Preço</TableHead>
+            <TableHead>Estoque</TableHead>
             <TableHead>Disponível</TableHead>
             <TableHead className="text-right">Ações</TableHead>
           </TableRow>
@@ -92,6 +93,18 @@ export function MenuTable({ products }: MenuTableProps) {
                   style: 'currency',
                   currency: 'BRL',
                 })}
+              </TableCell>
+              <TableCell>
+                <span
+                  className={
+                    product.stock <= 5
+                      ? 'font-medium text-destructive'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {product.stock}
+                  {product.stock <= 5 && ' (baixo)'}
+                </span>
               </TableCell>
               <TableCell>
                 <input
@@ -115,6 +128,7 @@ export function MenuTable({ products }: MenuTableProps) {
                       name: product.name,
                       description: product.description ?? undefined,
                       price: product.priceInCents / 100,
+                      stock: product.stock,
                       available: product.available,
                     }}
                     trigger={

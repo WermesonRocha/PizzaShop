@@ -27,6 +27,7 @@ const productFormSchema = z.object({
     .number()
     .min(0, 'Preço deve ser ≥ 0')
     .max(100000, 'Preço máximo R$ 1.000,00'),
+  stock: z.number().int().min(0, 'Estoque deve ser ≥ 0'),
   available: z.boolean(),
 })
 
@@ -50,6 +51,7 @@ export function ProductFormDialog({
       name: product?.name ?? '',
       description: product?.description ?? '',
       price: product?.price ?? 0,
+      stock: product?.stock ?? 0,
       available: product?.available ?? true,
     },
   })
@@ -64,6 +66,7 @@ export function ProductFormDialog({
               name: values.name,
               description: values.description || undefined,
               price: values.price,
+              stock: values.stock,
               available: values.available,
             },
           ],
@@ -128,6 +131,21 @@ export function ProductFormDialog({
             {form.formState.errors.price && (
               <p className="text-xs text-destructive">
                 {form.formState.errors.price.message}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="stock">Estoque</Label>
+            <Input
+              id="stock"
+              type="number"
+              min={0}
+              {...form.register('stock', { valueAsNumber: true })}
+            />
+            {form.formState.errors.stock && (
+              <p className="text-xs text-destructive">
+                {form.formState.errors.stock.message}
               </p>
             )}
           </div>

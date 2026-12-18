@@ -21,6 +21,7 @@ export const getMenu = new Elysia().use(authentication).get(
         description: product.description,
         priceInCents: product.priceInCents,
         available: product.available,
+        stock: product.stock,
         createdAt: product.createdAt,
       })),
     }
