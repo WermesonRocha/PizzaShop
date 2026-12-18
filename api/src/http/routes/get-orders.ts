@@ -8,7 +8,8 @@ import { authentication } from '../authentication'
 export const getOrders = new Elysia().use(authentication).get(
   '/orders',
   async ({ query, getCurrentUser, set }) => {
-    const { pageIndex, orderId, customerName, status } = query
+    const { pageIndex, orderId, customerName, perPage: queryPerPage, status } = query
+    const perPage = queryPerPage ?? 10
     const { restaurantId } = await getCurrentUser()
 
     if (!restaurantId) {
@@ -41,8 +42,8 @@ export const getOrders = new Elysia().use(authentication).get(
       .from(baseQuery.as('baseQuery'))
 
     const allOrders = await baseQuery
-      .offset(pageIndex * 10)
-      .limit(10)
+      .offset(pageIndex * perPage)
+      .limit(perPage)
       .orderBy((fields) => {
         return [
           sql`CASE ${fields.status} 
@@ -60,7 +61,7 @@ export const getOrders = new Elysia().use(authentication).get(
       orders: allOrders,
       meta: {
         pageIndex,
-        perPage: 10,
+        perPage,
         totalCount: ordersCount.count,
       },
     }
@@ -71,8 +72,9 @@ export const getOrders = new Elysia().use(authentication).get(
     query: t.Object({
       customerName: t.Optional(t.String()),
       orderId: t.Optional(t.String()),
-      status: t.Optional(createSelectSchema(orders).properties.status),
       pageIndex: t.Numeric({ minimum: 0 }),
+      perPage: t.Optional(t.Numeric({ enum: [10, 20, 50] })),
+      status: t.Optional(createSelectSchema(orders).properties.status),
     }),
   },
 )

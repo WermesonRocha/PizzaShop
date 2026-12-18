@@ -11,8 +11,9 @@ export type Order = {
 export interface GetOrdersQuery {
   customerName?: string | null
   orderId?: string | null
-  status?: Order['status'] | null
   pageIndex?: number | null
+  perPage?: number | null
+  status?: Order['status'] | null
 }
 
 export interface GetOrdersResponse {
@@ -28,10 +29,17 @@ export async function getOrders({
   customerName,
   orderId,
   pageIndex,
+  perPage,
   status,
 }: GetOrdersQuery) {
   const { data } = await api.get<GetOrdersResponse>('/orders', {
-    params: { customerName, orderId, pageIndex: pageIndex ?? 0, status },
+    params: {
+      customerName,
+      orderId,
+      pageIndex: pageIndex ?? 0,
+      perPage: perPage ?? 10,
+      status,
+    },
   })
   return data
 }

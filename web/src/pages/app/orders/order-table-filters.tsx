@@ -31,6 +31,29 @@ export function OrderTableFilters() {
   const orderId = searchParams.get('orderId')
   const customerName = searchParams.get('customerName')
   const status = searchParams.get('status')
+  const perPage = searchParams.get('perPage')
+
+  // Restore from localStorage on initial mount if URL has no filters
+  useEffect(() => {
+    const hasUrlFilters = Boolean(orderId || customerName || status || perPage)
+    if (hasUrlFilters) return
+    try {
+      const raw = localStorage.getItem('pizzashop:orders:filters:v1')
+      if (!raw) return
+      const saved = JSON.parse(raw) as Record<string, string>
+      setSearchParams((state) => {
+        if (saved.customerName) state.set('customerName', saved.customerName)
+        if (saved.orderId) state.set('orderId', saved.orderId)
+        if (saved.status) state.set('status', saved.status)
+        if (saved.perPage) state.set('perPage', saved.perPage)
+        state.set('page', '1')
+        return state
+      })
+    } catch {
+      // ignore
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const { register, handleSubmit, control, reset } =
     useForm<OrderFiltersSchema>({
@@ -51,6 +74,15 @@ export function OrderTableFilters() {
   }, [customerName, orderId, status, reset])
 
   function handleFilter({ customerName, orderId, status }: OrderFiltersSchema) {
+    try {
+      localStorage.setItem(
+        'pizzashop:orders:filters:v1',
+        JSON.stringify({ customerName, orderId, status }),
+      )
+    } catch {
+      // ignore
+    }
+
     setSearchParams((state) => {
       if (customerName) {
         state.set('customerName', customerName)
@@ -71,6 +103,12 @@ export function OrderTableFilters() {
   }
 
   function handleClearFilters() {
+    try {
+      localStorage.removeItem('pizzashop:orders:filters:v1')
+    } catch {
+      // ignore
+    }
+
     setSearchParams((state) => {
       state.delete('customerName')
       state.delete('orderId')

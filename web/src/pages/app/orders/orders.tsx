@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { downloadCsv, exportOrdersToCsv } from '@/lib/export-csv'
 
 import { OrderTableFilters } from './order-table-filters'
 import { OrderTableRow } from './order-table-row'
@@ -25,6 +26,12 @@ export function Orders() {
     .transform((page) => page - 1)
     .parse(searchParams.get('page') ?? '1')
 
+  const perPage = z.coerce
+    .number()
+    .pipe(z.union([z.literal(10), z.literal(20), z.literal(50)]))
+    .catch(10)
+    .parse(searchParams.get('perPage') ?? '10')
+
   const orderId = searchParams.get('orderId')
   const customerName = searchParams.get('customerName')
   const status = searchParams.get('status')
@@ -35,10 +42,11 @@ export function Orders() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['orders', pageIndex, orderId, customerName, status],
+    queryKey: ['orders', pageIndex, perPage, orderId, customerName, status],
     queryFn: () =>
       getOrders({
         pageIndex,
+        perPage,
         orderId,
         customerName,
         status: status === 'all' ? null : (status as Order['status']),
@@ -71,6 +79,23 @@ export function Orders() {
 
         <div className="space-y-2.5">
           <OrderTableFilters />
+
+          <div className="flex justify-end">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={
+                isLoadingOrders || !result || result.orders.length === 0
+              }
+              onClick={() => {
+                if (!result) return
+                const csv = exportOrdersToCsv(result.orders)
+                downloadCsv(csv, 'pedidos.csv')
+              }}
+            >
+              Exportar CSV
+            </Button>
+          </div>
 
           {isError ? (
             <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-md border px-4 text-center">
@@ -138,6 +163,33 @@ export function Orders() {
                 Deslize horizontalmente para ver todas as colunas.
               </p>
             </>
+          )}
+
+          {result && !isError && (
+            <div className="flex items-center gap-2">
+              <label
+                className="text-sm text-muted-foreground"
+                htmlFor="perPage"
+              >
+                Itens por página
+              </label>
+              <select
+                id="perPage"
+                className="h-8 rounded-md border bg-background px-2 text-sm"
+                value={perPage}
+                onChange={(e) => {
+                  setSearchParams((state) => {
+                    state.set('perPage', e.target.value)
+                    state.set('page', '1')
+                    return state
+                  })
+                }}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
           )}
 
           {result && !isError && (
