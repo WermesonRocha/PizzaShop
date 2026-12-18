@@ -3,7 +3,7 @@ import { Elysia } from 'elysia'
 import { db } from '@/db/connection'
 import { authLinks } from '@/db/schema'
 
-export async function loginAs(app: Elysia, userId: string): Promise<string> {
+export async function loginAs<T extends { handle: (request: Request) => any }>(app: T, userId: string): Promise<string> {
   const code = createId()
   await db.insert(authLinks).values({ userId, code })
 

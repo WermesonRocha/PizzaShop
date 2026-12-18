@@ -28,7 +28,7 @@ describe('evaluations', () => {
 
     const res = await app.handle(new Request('http://localhost/evaluations?pageIndex=0', { headers: { cookie: cookieA } }))
     expect(res.status).toBe(200)
-    const body = await res.json()
+    const body = await res.json() as any
     expect(body).toHaveLength(1)
     expect(body[0].restaurantId).toBe(restaurantA.id)
   })

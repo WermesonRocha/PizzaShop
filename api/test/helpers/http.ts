@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia'
 
-export async function requestJson(
-  app: Elysia,
+export async function requestJson<T extends { handle: (request: Request) => any }>(
+  app: T,
   path: string,
   init?: RequestInit & { cookie?: string },
 ): Promise<Response> {
