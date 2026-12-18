@@ -1,6 +1,7 @@
 import { Elysia } from 'elysia'
 import { cors } from '@elysiajs/cors'
 
+import { env } from '@/env'
 import { registerRestaurant } from './routes/register-restaurant'
 import { registerCustomer } from './routes/register-customer'
 import { sendAuthenticationLink } from './routes/send-authentication-link'
@@ -34,17 +35,36 @@ export function buildApp() {
         credentials: true,
         allowedHeaders: ['content-type'],
         methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'],
+        preflight: false,
         origin: (request): boolean => {
           const origin = request.headers.get('origin')
 
-          if (!origin) {
-            return false
-          }
-
-          return true
+          return origin !== null && env.CORS_ORIGINS.includes(origin)
         },
       }),
     )
+    .options('/*', ({ set, request }) => {
+      const origin = request.headers.get('origin')
+
+      if (origin && env.CORS_ORIGINS.includes(origin)) {
+        set.headers['Access-Control-Allow-Origin'] = origin
+        set.headers['Access-Control-Allow-Methods'] =
+          'GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS'
+        set.headers['Access-Control-Allow-Headers'] = 'content-type'
+        set.headers['Access-Control-Allow-Credentials'] = 'true'
+      } else {
+        delete set.headers['Access-Control-Allow-Origin']
+      }
+
+      return new Response('', { status: 204 })
+    })
+    .onAfterHandle(({ set, request }) => {
+      const origin = request.headers.get('origin')
+
+      if (!origin || !env.CORS_ORIGINS.includes(origin)) {
+        delete set.headers['Access-Control-Allow-Origin']
+      }
+    })
     .use(authentication)
     .use(signOut)
     .use(getProfile)
