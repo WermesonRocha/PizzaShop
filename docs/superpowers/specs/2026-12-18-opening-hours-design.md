@@ -32,19 +32,25 @@ Permitir ao parceiro configurar horários de funcionamento por dia da semana, ab
 
 ## 4. Requisitos
 
+## 4. Requisitos
+
 ### R1 — Leitura
-- `GET /opening-hours` retorna `{ isManuallyClosed, hours: [{ dayOfWeek, openTime, closeTime, closed }] }` (7 dias, criando defaults se ausentes).
+- `GET /opening-hours` retorna `{ isManuallyClosed, status: 'open' | 'closed', hours: [{ dayOfWeek, openTime, closeTime, closed }] }` (7 dias, criando defaults se ausentes), ordenados por `dayOfWeek` (0=domingo … 6=sábado).
 
 ### R2 — Escrita
 - `PUT /opening-hours` aceita `{ isManuallyClosed?, hours: [{ dayOfWeek, openTime, closeTime, closed }] }`.
-- Upsert dos 7 dias; validação de formato `HH:mm` e `openTime < closeTime` quando não fechado.
+- Exatamente 7 entradas; `dayOfWeek` único e em 0–6; `openTime`/`closeTime` match `^([01]\\d|2[0-3]):[0-5]\\d$`; `openTime < closeTime` apenas quando `closed=false`.
+- `isManuallyClosed` opcional; se omitido, preserva valor existente.
+- Upsert escopado ao restaurante gerenciado, em transação.
 
 ### R3 — Status
-- Status "Aberto" se não manualmente fechado e dentro do horário do dia atual; caso contrário "Fechado".
+- Status "open" se não manualmente fechado e dentro do horário do dia atual (horário local do servidor); caso contrário "closed".
+- Dia fechado (`closed=true`) ignora validação de ordem de horários.
 
 ### R4 — UX
-- Tabela com 7 dias, inputs de hora, toggle "Fechado" por dia, switch "Pausar loja".
-- Feedback via toast; estados loading/erro/vazio.
+- Tabela com 7 dias, inputs de hora, toggle "Fechado" por dia (checkbox nativo com `role="switch"`), switch "Pausar loja" (checkbox nativo).
+- Status exibido na própria página (não no Header, para evitar query no Header).
+- Feedback via toast; estados loading/erro.
 
 ### R5 — Acessibilidade
 - Labels, foco visível, aria-labels.
