@@ -8,7 +8,19 @@ import { NotAManagerError } from './routes/errors/not-a-manager-error'
 const jwtPayloadSchema = t.Object({
   sub: t.String(),
   restaurantId: t.Optional(t.String()),
+  iat: t.Optional(t.Number()),
+  exp: t.Optional(t.Number()),
 })
+
+export function buildAuthCookieOptions(apiBaseUrl: string) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax' as const,
+    secure: apiBaseUrl.startsWith('https://'),
+    maxAge: 7 * 86400,
+    path: '/',
+  }
+}
 
 export const authentication = new Elysia()
   .error({
@@ -29,7 +41,7 @@ export const authentication = new Elysia()
     jwt({
       name: 'jwt',
       secret: env.JWT_SECRET_KEY,
-      schema: jwtPayloadSchema,
+      exp: '7d',
     }),
   )
   .use(cookie())
@@ -37,22 +49,22 @@ export const authentication = new Elysia()
     return {
       getCurrentUser: async () => {
         const payload = await jwt.verify(cookie.auth)
-
-        if (!payload) {
+        if (!payload || typeof payload.sub !== 'string') {
           throw new UnauthorizedError()
         }
 
-        return payload
+        return payload as { sub: string; restaurantId?: string }
       },
       signUser: async (payload: Static<typeof jwtPayloadSchema>) => {
-        setCookie('auth', await jwt.sign(payload), {
-          httpOnly: true,
-          maxAge: 7 * 86400,
-          path: '/',
-        })
+        const iat = Math.floor(Date.now() / 1000)
+        setCookie('auth', await jwt.sign({ ...payload, iat } as any), buildAuthCookieOptions(env.API_BASE_URL))
       },
       signOut: () => {
-        removeCookie('auth')
+        setCookie('auth', '', {
+          ...buildAuthCookieOptions(env.API_BASE_URL),
+          maxAge: 0,
+          expires: new Date(0),
+        })
       },
     }
   })
@@ -60,11 +72,9 @@ export const authentication = new Elysia()
     return {
       getManagedRestaurantId: async () => {
         const { restaurantId } = await getCurrentUser()
-
         if (!restaurantId) {
           throw new NotAManagerError()
         }
-
         return restaurantId
       },
     }

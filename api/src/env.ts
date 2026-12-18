@@ -4,7 +4,7 @@ export const envSchema = z.object({
   API_BASE_URL: z.string().url(),
   AUTH_REDIRECT_URL: z.string().url(),
   DB_URL: z.string().url().min(1),
-  JWT_SECRET_KEY: z.string().min(1),
+  JWT_SECRET_KEY: z.string().min(32),
   RESEND_API_KEY: z.string().min(1),
   CORS_ORIGINS: z
     .string()
