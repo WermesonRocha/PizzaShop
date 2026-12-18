@@ -14,6 +14,8 @@ describe('ProductFormDialog', () => {
       </QueryClientProvider>,
     )
 
-    expect(screen.getByRole('button', { name: 'Adicionar produto' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Adicionar produto' }),
+    ).toBeInTheDocument()
   })
 })
