@@ -16,6 +16,7 @@ import { updateProfile } from './routes/update-profile'
 import { authentication } from './authentication'
 import { getProfile } from './routes/get-profile'
 import { authenticateFromLink } from './routes/authenticate-from-link'
+import { getMenu } from './routes/get-menu'
 import { getManagedRestaurant } from './routes/get-managed-restaurant'
 import { signOut } from './routes/sign-out'
 import { getOrderDetails } from './routes/get-order-details'
@@ -68,6 +69,7 @@ export function buildApp() {
     .use(authentication)
     .use(signOut)
     .use(getProfile)
+    .use(getMenu)
     .use(getManagedRestaurant)
     .use(registerRestaurant)
     .use(registerCustomer)
