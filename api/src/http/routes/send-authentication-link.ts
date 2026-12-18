@@ -47,6 +47,11 @@ export const sendAuthenticationLink = new Elysia().post(
     authLink.searchParams.set('code', authLinkCode)
     authLink.searchParams.set('redirect', env.AUTH_REDIRECT_URL)
 
+    // TODO: remove this debug log before production
+    if (process.env.DEBUG_AUTH_LINK === 'true') {
+      console.log(authLink.toString())
+    }
+
     try {
       await sendAuthenticationEmail({
         to: normalizedEmail,
