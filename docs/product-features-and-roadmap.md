@@ -110,3 +110,8 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 - Notificações push/e-mail (item 12).
 - Produção cross-site pode exigir SameSite=None no cookie.
 - Teste dedicado de broadcast na API (atualmente indireto).
+
+## 7. Acompanhamento (item 4 — Impressão)
+
+- Auto-print depende de gesto do usuário; manter botão manual sempre disponível como fallback.
+- Integração com impressora térmica ESC/POS (hardware) — spec/plan próprio.
