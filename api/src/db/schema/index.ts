@@ -1,5 +1,6 @@
 export * from './users'
 export * from './restaurants'
+export * from './restaurant-opening-hours'
 export * from './evaluations'
 export * from './orders'
 export * from './auth-links'
