@@ -4,6 +4,7 @@ import { RoleGuard } from './components/role-guard'
 import { AppLayout } from './pages/_layouts/app'
 import { AuthLayout } from './pages/_layouts/auth'
 import { NotFound } from './pages/404'
+import { Coupons } from './pages/app/coupons/coupons'
 import { Dashboard } from './pages/app/dashboard/dashboard'
 import { Menu } from './pages/app/menu/menu'
 import { OpeningHours } from './pages/app/opening-hours/opening-hours'
@@ -40,6 +41,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleGuard allowed={['admin', 'manager']}>
             <OpeningHours />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/coupons',
+        element: (
+          <RoleGuard allowed={['admin', 'manager']}>
+            <Coupons />
           </RoleGuard>
         ),
       },

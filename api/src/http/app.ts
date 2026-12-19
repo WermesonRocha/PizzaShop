@@ -19,6 +19,8 @@ import { getProfile } from './routes/get-profile'
 import { authenticateFromLink } from './routes/authenticate-from-link'
 import { getMenu } from './routes/get-menu'
 import { inviteStaff } from './routes/invite-staff'
+import { createCoupon } from './routes/create-coupon'
+import { deleteCoupon } from './routes/delete-coupon'
 import { getManagedRestaurant } from './routes/get-managed-restaurant'
 import { signOut } from './routes/sign-out'
 import { openingHours } from './routes/opening-hours'
@@ -28,6 +30,7 @@ import { getMonthReceipt } from './routes/get-month-receipt'
 import { getMonthOrdersAmount } from './routes/get-month-orders-amount'
 import { getDayOrdersAmount } from './routes/get-day-orders-amount'
 import { getMonthCanceledOrdersAmount } from './routes/get-month-canceled-orders-amount'
+import { getCoupons } from './routes/get-coupons'
 import { getDailyReceiptInPeriod } from './routes/get-daily-receipt-in-period'
 import { getPopularProducts } from './routes/get-popular-products'
 import { dispatchOrder } from './routes/dispatch-order'
@@ -75,6 +78,9 @@ export function buildApp() {
     .use(getProfile)
     .use(getMenu)
     .use(acceptStaffInvite)
+    .use(createCoupon)
+    .use(deleteCoupon)
+    .use(getCoupons)
     .use(getManagedRestaurant)
     .use(inviteStaff)
     .use(registerRestaurant)

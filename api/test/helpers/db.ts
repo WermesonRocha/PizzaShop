@@ -25,7 +25,7 @@ export async function prepareTestDatabase(): Promise<void> {
 export async function resetDatabase(): Promise<void> {
   await db.execute(
     sql.raw(
-      'TRUNCATE TABLE order_items, orders, evaluations, products, restaurant_opening_hours, staff_invites, restaurants, auth_links, users RESTART IDENTITY CASCADE',
+      'TRUNCATE TABLE order_items, orders, evaluations, products, restaurant_opening_hours, staff_invites, coupons, restaurants, auth_links, users RESTART IDENTITY CASCADE',
     ),
   )
 }

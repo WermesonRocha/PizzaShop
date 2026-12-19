@@ -4,6 +4,7 @@ import {
   Clock,
   Home,
   Pizza,
+  Ticket,
   Users as UsersIcon,
   UtensilsCrossed,
 } from 'lucide-react'
@@ -52,6 +53,11 @@ export function Header({ unreadCount = 0 }: { unreadCount?: number }) {
               <NavLink to="/users" aria-label="Equipe">
                 <UsersIcon className="h-4 w-4 shrink-0" />
                 <span className="hidden sm:inline">Equipe</span>
+              </NavLink>
+
+              <NavLink to="/coupons" aria-label="Cupons">
+                <Ticket className="h-4 w-4 shrink-0" />
+                <span className="hidden sm:inline">Cupons</span>
               </NavLink>
             </>
           )}
