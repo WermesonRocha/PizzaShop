@@ -5,6 +5,7 @@ import {
   Clock,
   Home,
   Pizza,
+  Star,
   Ticket,
   Users as UsersIcon,
   UtensilsCrossed,
@@ -64,6 +65,11 @@ export function Header({ unreadCount = 0 }: { unreadCount?: number }) {
               <NavLink to="/reports" aria-label="Relatórios">
                 <BarChart3 className="h-4 w-4 shrink-0" />
                 <span className="hidden md:inline">Relatórios</span>
+              </NavLink>
+
+              <NavLink to="/evaluations" aria-label="Avaliações">
+                <Star className="h-4 w-4 shrink-0" />
+                <span className="hidden md:inline">Avaliações</span>
               </NavLink>
             </>
           )}

@@ -6,6 +6,7 @@ import { AuthLayout } from './pages/_layouts/auth'
 import { NotFound } from './pages/404'
 import { Coupons } from './pages/app/coupons/coupons'
 import { Dashboard } from './pages/app/dashboard/dashboard'
+import { Evaluations } from './pages/app/evaluations/evaluations'
 import { Menu } from './pages/app/menu/menu'
 import { OpeningHours } from './pages/app/opening-hours/opening-hours'
 import { Orders } from './pages/app/orders/orders'
@@ -66,6 +67,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleGuard allowed={['admin', 'manager']}>
             <Reports />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/evaluations',
+        element: (
+          <RoleGuard allowed={['admin', 'manager']}>
+            <Evaluations />
           </RoleGuard>
         ),
       },
