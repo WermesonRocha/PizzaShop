@@ -952,7 +952,12 @@ describe('PATCH /evaluations/:id', () => {
   it('validates response emptiness and length after trim', async () => {
     const { restaurant, cookie } = await setupRestaurant()
 
-    for (const invalid of ['', '   ', 'a'.repeat(501), `  ${'a'.repeat(501)}`]) {
+    for (const invalid of [
+      '',
+      '   ',
+      'a'.repeat(501),
+      `  ${'a'.repeat(501)}`,
+    ]) {
       const evaluation = await insertEvaluation({
         restaurantId: restaurant.id,
       })
@@ -1021,11 +1026,7 @@ describe('PATCH /evaluations/:id', () => {
     const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
 
     for (const rawBody of [undefined, 'null', '{']) {
-      const response = await patchEvaluationRaw(
-        cookie,
-        evaluation.id,
-        rawBody,
-      )
+      const response = await patchEvaluationRaw(cookie, evaluation.id, rawBody)
 
       expect(response.status).toBe(422)
       expect(await response.json()).toEqual({ code: 'VALIDATION' })
