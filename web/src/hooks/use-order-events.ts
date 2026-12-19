@@ -1,4 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { format, isValid, parseISO } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -11,6 +13,20 @@ type OrderCreatedPayload = {
   customerName: string
   totalInCents: number
   createdAt: string
+  scheduledAt: string | null
+}
+
+function formatScheduledToast(data: OrderCreatedPayload) {
+  if (!data.scheduledAt) return `Novo pedido de ${data.customerName}`
+  const scheduledDate = parseISO(data.scheduledAt)
+  if (!isValid(scheduledDate)) {
+    return `Novo pedido de ${data.customerName}`
+  }
+  return `Novo pedido de ${data.customerName} — agendado para ${format(
+    scheduledDate,
+    "dd/MM/yyyy 'às' HH:mm",
+    { locale: ptBR },
+  )}`
 }
 
 type OrderUpdatedPayload = {
@@ -68,7 +84,7 @@ export function useOrderEvents() {
       try {
         const data = JSON.parse((e as MessageEvent).data) as OrderCreatedPayload
         setUnreadCount((c) => c + 1)
-        toast.success(`Novo pedido de ${data.customerName}`)
+        toast.success(formatScheduledToast(data))
         queryClient.invalidateQueries({ queryKey: ['orders'] })
         queryClient.invalidateQueries({ queryKey: ['metrics'] })
         if (hasUserInteracted) playBeep()

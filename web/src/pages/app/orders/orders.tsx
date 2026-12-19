@@ -39,8 +39,8 @@ function groupOrders(orders: Order[]): OrderGroup[] {
     let label: string
 
     if (scheduledDate && isValid(scheduledDate)) {
-      baseKey = `scheduled-${format(scheduledDate, 'yyyy-MM-dd-HH')}`
-      label = `Agendados para ${format(scheduledDate, "dd/MM/yyyy 'às' HH:00", {
+      baseKey = `scheduled-${format(scheduledDate, 'yyyy-MM-dd-HH-mm')}`
+      label = `Agendados para ${format(scheduledDate, "dd/MM/yyyy 'às' HH:mm", {
         locale: ptBR,
       })}`
     } else if (order.scheduledAt) {

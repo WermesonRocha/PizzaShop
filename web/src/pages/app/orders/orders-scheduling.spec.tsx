@@ -138,7 +138,7 @@ function formatScheduledBadge(value: string) {
 }
 
 function formatScheduledGroupLabel(value: string) {
-  return `Agendados para ${format(parseISO(value), "dd/MM/yyyy 'às' HH:00", {
+  return `Agendados para ${format(parseISO(value), "dd/MM/yyyy 'às' HH:mm", {
     locale: ptBR,
   })}`
 }
@@ -266,7 +266,7 @@ describe('Orders scheduling', () => {
     })
   })
 
-  it('groups scheduled orders by date/hour and immediate orders by date', async () => {
+  it('groups scheduled orders by exact scheduled time and immediate orders by date', async () => {
     const firstScheduled = {
       ...scheduledOrder,
       orderId: 'order-scheduled-1',
@@ -277,13 +277,13 @@ describe('Orders scheduling', () => {
       ...scheduledOrder,
       orderId: 'order-scheduled-2',
       customerName: 'Ana Agendada',
-      scheduledAt: '2026-12-19T15:40:00-03:00',
+      scheduledAt: '2026-12-19T15:10:00-03:00',
     }
-    const otherHourScheduled = {
+    const otherMinuteScheduled = {
       ...scheduledOrder,
       orderId: 'order-scheduled-3',
-      customerName: 'Carlos Outra Hora',
-      scheduledAt: '2026-12-19T17:10:00-03:00',
+      customerName: 'Carlos Outro Minuto',
+      scheduledAt: '2026-12-19T15:40:00-03:00',
     }
     const firstImmediate = {
       ...immediateOrder,
@@ -302,7 +302,7 @@ describe('Orders scheduling', () => {
       ordersResponse([
         firstScheduled,
         secondScheduled,
-        otherHourScheduled,
+        otherMinuteScheduled,
         firstImmediate,
         secondImmediate,
       ]),
@@ -325,7 +325,7 @@ describe('Orders scheduling', () => {
     expect(within(firstGroupRow!).getByText('2 pedidos')).toBeInTheDocument()
 
     const otherGroupRow = screen
-      .getByText(formatScheduledGroupLabel(otherHourScheduled.scheduledAt))
+      .getByText(formatScheduledGroupLabel(otherMinuteScheduled.scheduledAt))
       .closest('tr')
     expect(otherGroupRow).not.toBeNull()
     expect(within(otherGroupRow!).getByText('1 pedido')).toBeInTheDocument()
