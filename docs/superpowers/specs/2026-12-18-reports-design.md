@@ -12,16 +12,18 @@ Permitir ao parceiro visualizar e exportar relatórios de faturamento, pedidos e
 ## 2. Contexto
 
 - Métricas existentes: receita do mês, pedidos do mês/dia, cancelamentos, receita por período, produtos populares.
-- Exportação CSV de pedidos já existe (quick win) na página de Pedidos.
+- Exportação CSV de pedidos já existe (quick win) na página de Pedidos (página atual).
 - Não há página dedicada de relatórios nem PDF.
 
 ## 3. Escopo
 
 ### Em escopo
-- Página `/reports` com seleção de período (date range) e resumo (receita total, pedidos, ticket médio, cancelamentos).
-- Gráficos: receita diária no período, top produtos.
-- Exportação CSV (pedidos do período, métricas agregadas).
-- Exportação PDF via impressão do navegador (`window.print()` com CSS) ou biblioteca client-side.
+- Endpoint `GET /reports/summary?from&to` agregando receita/pedidos/cancelamentos/ticket médio no período.
+- `GET /orders` com filtros `from`/`to` (data de criação) e suporte a busca de todos os pedidos do período (exportação).
+- `GET /metrics/popular-products` com `from`/`to` opcionais.
+- Página `/reports` com seleção de período (máx. 7 dias, alinhado ao endpoint diário) e resumo (receita total, pedidos, ticket médio, cancelamentos).
+- Gráficos: receita diária no período, top produtos (com período).
+- Exportação CSV (pedidos do período) e PDF/impressão (`window.print()` + CSS).
 - Testes + verificação visual.
 
 ### Fora de escopo
@@ -31,41 +33,42 @@ Permitir ao parceiro visualizar e exportar relatórios de faturamento, pedidos e
 
 ## 4. Requisitos
 
-### R1 — Dados
-- Reutilizar endpoints existentes (`daily-receipt-in-period`, `popular-products`, `month-receipt`, etc.).
-- Opcional: endpoint `GET /reports/summary?from&to` agregando receita/pedidos/cancelamentos no período.
+### R1 — Dados (API)
+- `GET /reports/summary?from&to`: `{ receipt, orders, canceledOrders, averageTicket }` (centavos).
+- `GET /orders` aceita `from`/`to` (ISO) além de filtros existentes; paginação mantida para UI, exportação busca todas as páginas.
+- `GET /metrics/popular-products` aceita `from`/`to` opcionais.
 
 ### R2 — UI
-- Date range picker.
-- Cards de resumo.
-- Gráficos (receita diária, top produtos).
-- Botões "Exportar CSV" e "Exportar PDF/Imprimir".
+- Date range picker (máx. 7 dias).
+- Cards de resumo: receita total, pedidos, ticket médio (fallback 0 se sem pedidos), cancelamentos.
+- Gráficos (receita diária, top produtos) reutilizando componentes refatorados para aceitar `dateRange`.
+- Botões "Exportar CSV" e "Imprimir/PDF".
 
 ### R3 — Exportação
-- CSV: pedidos do período (reutilizar helper) ou métricas agregadas.
-- PDF: página imprimível com `@media print`.
+- CSV: pedidos do período, colunas definidas, BRL, escape, filename com período.
+- PDF: `@media print` com classe `.print-report`.
 
 ### R4 — UX
 - Estados loading/erro/vazio.
 - Responsivo.
+- Role guard (admin/manager).
 
 ## 5. Abordagem
 
-1. Página `/reports` com React Query.
-2. Reutilizar componentes de gráfico do dashboard.
-3. Exportação CSV via helper existente.
-4. Impressão/PDF via `window.print()` + CSS.
+1. API: summary endpoint + filtros from/to em orders e popular-products.
+2. Web: clients atualizados + página `/reports`.
+3. Refatorar charts para aceitar `dateRange` prop.
+4. Print CSS `.print-report`.
 5. Testes + screenshots.
 
 ## 6. Riscos
 
-- Performance ao buscar todos os pedidos do período (paginação).
+- Performance ao buscar todos os pedidos do período (exportação).
 - PDF depende do navegador.
 
 ## 7. Critérios de aceite
 
-- [ ] Página `/reports` funcional.
-- [ ] Filtros por período.
+- [ ] Página `/reports` funcional com período.
 - [ ] Exportação CSV e PDF/impressão.
 - [ ] Testes + build + lint + typecheck verdes.
 - [ ] Screenshots sem overflow.
