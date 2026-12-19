@@ -15,6 +15,7 @@ import { db } from './connection'
 import chalk from 'chalk'
 import { orderItems } from './schema/order-items'
 import { createId } from '@paralleldrive/cuid2'
+import { eq } from 'drizzle-orm'
 
 /**
  * Reset database
@@ -100,6 +101,14 @@ const [restaurant] = await db
   .returning()
 
 console.log(chalk.yellow('✔ Created restaurant'))
+
+/**
+ * Associate delivery person with restaurant
+ */
+await db
+  .update(users)
+  .set({ restaurantId: restaurant.id })
+  .where(eq(users.id, deliveryPerson.id))
 
 /**
  * Create opening hours (all days)
