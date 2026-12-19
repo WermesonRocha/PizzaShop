@@ -33,6 +33,8 @@ describe('Reports', () => {
       </QueryClientProvider>,
     )
 
-    expect(screen.getByRole('heading', { name: 'Relatórios' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Relatórios' }),
+    ).toBeInTheDocument()
   })
 })

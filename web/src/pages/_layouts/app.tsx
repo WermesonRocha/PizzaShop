@@ -8,6 +8,7 @@ import { Header } from '@/components/header'
 import { AuthContext } from '@/hooks/use-auth'
 import { useOrderEvents } from '@/hooks/use-order-events'
 import { api } from '@/lib/axios'
+import { registerSessionExpiredHandler } from '@/lib/session'
 
 export function AppLayout() {
   const navigate = useNavigate()
@@ -16,6 +17,13 @@ export function AppLayout() {
     'loading' | 'authenticated' | 'unauthenticated'
   >('loading')
   const [user, setUser] = useState<GetProfileResponse | null>(null)
+
+  useEffect(() => {
+    // O interceptor global de 401 encerra a sessão e chama este handler.
+    return registerSessionExpiredHandler(() => {
+      navigate('/sign-in', { replace: true })
+    })
+  }, [navigate])
 
   useEffect(() => {
     let isActive = true
@@ -32,8 +40,8 @@ export function AppLayout() {
       .catch((error) => {
         if (isAxiosError(error)) {
           const status = error.response?.status
-          const code = error.response?.data?.code
-          if (status === 401 && code === 'UNAUTHORIZED') {
+
+          if (status === 401) {
             navigate('/sign-in', { replace: true })
           }
         }
@@ -42,26 +50,8 @@ export function AppLayout() {
         }
       })
 
-    /**
-     * 1º caso: Ao ocorrer sucesso na requisição, apenas retorna a mesma
-     * 2º caso: Ao ocorrer erro na requisição, verificar se o mesmo se trata de erro de autenticação. Caso sim, navegar para a página de Auth
-     */
-    const interceptorId = api.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        if (isAxiosError(error)) {
-          const status = error.response?.status
-          const code = error.response?.data?.code
-          if (status === 401 && code === 'UNAUTHORIZED') {
-            navigate('/sign-in', { replace: true })
-          }
-        }
-        return Promise.reject(error)
-      },
-    )
     return () => {
       isActive = false
-      api.interceptors.response.eject(interceptorId)
     }
   }, [navigate])
 
