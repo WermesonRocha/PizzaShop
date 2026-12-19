@@ -99,7 +99,7 @@ export function OpeningHours() {
         </Label>
       </div>
 
-      <div className="overflow-x-auto rounded-md border">
+      <div className="table-scroll overflow-x-auto rounded-md border">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b">
