@@ -20,6 +20,7 @@ import { getOrderDetails } from '@/api/get-orders-details'
 import { getSchedulingAvailability } from '@/api/get-scheduling-availability'
 import { updateProfile } from '@/api/update-profile'
 import { updateSchedulingSettings } from '@/api/update-scheduling-settings'
+import { updateTrackingSettings } from '@/api/update-tracking-settings'
 import { StoreProfileDialog } from '@/components/store-profile-dialog'
 import { Dialog } from '@/components/ui/dialog'
 
@@ -52,6 +53,10 @@ vi.mock('@/api/update-scheduling-settings', () => ({
   updateSchedulingSettings: vi.fn(),
 }))
 
+vi.mock('@/api/update-tracking-settings', () => ({
+  updateTrackingSettings: vi.fn(),
+}))
+
 vi.mock('@/api/get-scheduling-availability', () => ({
   getSchedulingAvailability: vi.fn(),
 }))
@@ -65,6 +70,7 @@ const managedRestaurant = {
   name: 'Pizzaria Teste',
   schedulingCapacityPerWindow: 5,
   schedulingEnabled: false,
+  trackingEnabled: false,
   updatedAt: null,
 }
 
@@ -173,6 +179,7 @@ beforeEach(() => {
   vi.mocked(getManagedRestaurant).mockResolvedValue(managedRestaurant)
   vi.mocked(updateProfile).mockResolvedValue(undefined)
   vi.mocked(updateSchedulingSettings).mockResolvedValue(undefined)
+  vi.mocked(updateTrackingSettings).mockResolvedValue(undefined)
   vi.mocked(getSchedulingAvailability).mockResolvedValue({
     enabled: true,
     windows: [],
@@ -424,5 +431,22 @@ describe('StoreProfileDialog scheduling settings', () => {
       )
     })
     expect(toast.success).not.toHaveBeenCalled()
+  })
+})
+
+describe('StoreProfileDialog tracking settings', () => {
+  it('updates tracking toggle', async () => {
+    renderStoreProfile()
+
+    const toggle = await screen.findByLabelText('Ativar rastreamento')
+    expect(toggle).not.toBeChecked()
+
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    await waitFor(() => {
+      expect(updateTrackingSettings).toHaveBeenCalledWith({ enabled: true })
+    })
+    expect(toast.success).toHaveBeenCalledWith('Perfil atualizado com sucesso!')
   })
 })

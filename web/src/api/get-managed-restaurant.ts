@@ -9,6 +9,7 @@ export interface GetManagedRestaurantResponse {
   name: string
   schedulingCapacityPerWindow: number
   schedulingEnabled: boolean
+  trackingEnabled: boolean
   updatedAt: Date | null
 }
 

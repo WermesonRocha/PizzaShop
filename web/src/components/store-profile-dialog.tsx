@@ -10,6 +10,7 @@ import {
 } from '@/api/get-managed-restaurant'
 import { updateProfile } from '@/api/update-profile'
 import { updateSchedulingSettings } from '@/api/update-scheduling-settings'
+import { updateTrackingSettings } from '@/api/update-tracking-settings'
 
 import { Button } from './ui/button'
 import {
@@ -30,6 +31,7 @@ const storeProfileSchema = z.object({
   autoPrintOnApprove: z.boolean().optional(),
   schedulingEnabled: z.boolean().optional(),
   schedulingCapacityPerWindow: z.number().int().min(1).max(100),
+  trackingEnabled: z.boolean().optional(),
 })
 
 type StoreProfileSchema = z.infer<typeof storeProfileSchema>
@@ -56,6 +58,7 @@ export function StoreProfileDialog() {
       schedulingCapacityPerWindow:
         managedRestaurant?.schedulingCapacityPerWindow ?? 5,
       schedulingEnabled: managedRestaurant?.schedulingEnabled ?? false,
+      trackingEnabled: managedRestaurant?.trackingEnabled ?? false,
     },
   })
 
@@ -132,12 +135,46 @@ export function StoreProfileDialog() {
     },
   })
 
+  const { mutateAsync: updateTrackingSettingsFn } = useMutation({
+    mutationFn: updateTrackingSettings,
+    onMutate(data) {
+      const previousSettings =
+        queryClient.getQueryData<GetManagedRestaurantResponse>([
+          'managed-restaurant',
+        ])
+      if (previousSettings) {
+        queryClient.setQueryData<GetManagedRestaurantResponse>(
+          ['managed-restaurant'],
+          {
+            ...previousSettings,
+            trackingEnabled: data.enabled,
+          },
+        )
+      }
+      return { previousSettings }
+    },
+    onError(_, __, context) {
+      if (context?.previousSettings) {
+        queryClient.setQueryData(
+          ['managed-restaurant'],
+          context.previousSettings,
+        )
+      }
+    },
+    async onSuccess() {
+      await queryClient.invalidateQueries({
+        queryKey: ['managed-restaurant'],
+      })
+    },
+  })
+
   async function handleUpdateProfile({
     autoPrintOnApprove,
     description,
     name,
     schedulingCapacityPerWindow,
     schedulingEnabled,
+    trackingEnabled,
   }: StoreProfileSchema) {
     try {
       await Promise.all([
@@ -146,6 +183,7 @@ export function StoreProfileDialog() {
           enabled: schedulingEnabled ?? false,
           capacityPerWindow: schedulingCapacityPerWindow,
         }),
+        updateTrackingSettingsFn({ enabled: trackingEnabled ?? false }),
       ])
       toast.success('Perfil atualizado com sucesso!')
     } catch {
@@ -239,6 +277,28 @@ export function StoreProfileDialog() {
                   valueAsNumber: true,
                 })}
               />
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="text-sm font-semibold">Rastreamento de entrega</h3>
+
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label className="text-right" htmlFor="trackingEnabled">
+                Ativar rastreamento
+              </Label>
+              <div className="col-span-3 flex items-center gap-2">
+                <input
+                  id="trackingEnabled"
+                  type="checkbox"
+                  role="switch"
+                  className="h-4 w-4"
+                  {...register('trackingEnabled')}
+                />
+                <span className="text-sm text-muted-foreground">
+                  Permite o acompanhamento da posição do entregador no painel.
+                </span>
+              </div>
             </div>
           </div>
         </div>
