@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { addDays, formatDistanceToNow } from 'date-fns'
+import {
+  addDays,
+  format,
+  formatDistanceToNow,
+  isValid,
+  parseISO,
+} from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { Printer } from 'lucide-react'
 import { useState } from 'react'
@@ -32,6 +38,12 @@ import { OrderDetailsSkeleton } from './order-details-skeleton'
 export interface OrderDetailsProps {
   open: boolean
   orderId: string
+}
+
+function formatScheduledAt(value: string) {
+  const date = parseISO(value)
+  if (!isValid(date)) return value
+  return format(date, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })
 }
 
 export function OrderDetails({ open, orderId }: OrderDetailsProps) {
@@ -78,6 +90,26 @@ export function OrderDetails({ open, orderId }: OrderDetailsProps) {
                 <TableCell className="text-muted-foreground">Status</TableCell>
                 <TableCell className="flex justify-end">
                   <OrderStatus status={order.status} />
+                </TableCell>
+              </TableRow>
+
+              <TableRow>
+                <TableCell className="text-muted-foreground">
+                  Agendamento
+                </TableCell>
+                <TableCell className="flex justify-end">
+                  {order.scheduledAt ? (
+                    <span className="flex flex-wrap items-center justify-end gap-2">
+                      <span className="inline-flex w-fit items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                        Agendado
+                      </span>
+                      <span className="font-medium">
+                        {formatScheduledAt(order.scheduledAt)}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">Imediato</span>
+                  )}
                 </TableCell>
               </TableRow>
 

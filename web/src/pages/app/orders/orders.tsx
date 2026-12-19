@@ -1,4 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { format, isValid, parseISO } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { Fragment } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
@@ -9,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import {
   Table,
   TableBody,
+  TableCell,
   TableHead,
   TableHeader,
   TableRow,
@@ -18,6 +22,58 @@ import { downloadCsv, exportOrdersToCsv } from '@/lib/export-csv'
 import { OrderTableFilters } from './order-table-filters'
 import { OrderTableRow } from './order-table-row'
 import { OrderTableSkeleton } from './order-table-skeleton'
+
+interface OrderGroup {
+  baseKey: string
+  key: string
+  label: string
+  orders: Order[]
+}
+
+function groupOrders(orders: Order[]): OrderGroup[] {
+  const groups: OrderGroup[] = []
+
+  orders.forEach((order, index) => {
+    const scheduledDate = order.scheduledAt ? parseISO(order.scheduledAt) : null
+    let baseKey: string
+    let label: string
+
+    if (scheduledDate && isValid(scheduledDate)) {
+      baseKey = `scheduled-${format(scheduledDate, 'yyyy-MM-dd-HH')}`
+      label = `Agendados para ${format(scheduledDate, "dd/MM/yyyy 'às' HH:00", {
+        locale: ptBR,
+      })}`
+    } else if (order.scheduledAt) {
+      baseKey = 'scheduled-invalid'
+      label = 'Agendados'
+    } else {
+      const createdDate = parseISO(order.createdAt)
+      if (isValid(createdDate)) {
+        baseKey = `immediate-${format(createdDate, 'yyyy-MM-dd')}`
+        label = `Pedidos imediatos — ${format(createdDate, 'dd/MM/yyyy', {
+          locale: ptBR,
+        })}`
+      } else {
+        baseKey = 'immediate-invalid'
+        label = 'Pedidos imediatos'
+      }
+    }
+
+    const lastGroup = groups[groups.length - 1]
+    if (lastGroup && lastGroup.baseKey === baseKey) {
+      lastGroup.orders.push(order)
+    } else {
+      groups.push({
+        baseKey,
+        key: `${baseKey}-${index}`,
+        label,
+        orders: [order],
+      })
+    }
+  })
+
+  return groups
+}
 
 export function Orders() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -35,6 +91,11 @@ export function Orders() {
   const orderId = searchParams.get('orderId')
   const customerName = searchParams.get('customerName')
   const status = searchParams.get('status')
+  const scheduledParam = searchParams.get('scheduled')
+  const scheduled =
+    scheduledParam === 'scheduled' || scheduledParam === 'immediate'
+      ? scheduledParam
+      : null
 
   const {
     data: result,
@@ -42,18 +103,30 @@ export function Orders() {
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['orders', pageIndex, perPage, orderId, customerName, status],
+    queryKey: [
+      'orders',
+      pageIndex,
+      perPage,
+      orderId,
+      customerName,
+      status,
+      scheduled,
+    ],
     queryFn: () =>
       getOrders({
         pageIndex,
         perPage,
         orderId,
         customerName,
+        scheduled,
         status: status === 'all' ? null : (status as Order['status']),
       }),
   })
 
-  const hasFilters = Boolean(orderId || customerName || status)
+  const hasFilters = Boolean(
+    orderId || customerName || (status && status !== 'all') || scheduled,
+  )
+  const orderGroups = groupOrders(result?.orders ?? [])
 
   function handlePaginate(pageIndex: number) {
     setSearchParams((state) => {
@@ -67,6 +140,7 @@ export function Orders() {
       state.delete('orderId')
       state.delete('customerName')
       state.delete('status')
+      state.delete('scheduled')
       state.set('page', '1')
       return state
     })
@@ -123,6 +197,11 @@ export function Orders() {
             </div>
           ) : (
             <>
+              <p className="text-xs text-muted-foreground">
+                Agrupamento visual dos pedidos desta página por data/horário. A
+                paginação continua sendo por pedido, não por grupo.
+              </p>
+
               <div className="overflow-hidden rounded-md border">
                 <Table className="min-w-[960px]">
                   <TableHeader>
@@ -152,8 +231,28 @@ export function Orders() {
                     {isLoadingOrders && <OrderTableSkeleton />}
 
                     {!isLoadingOrders &&
-                      result?.orders.map((order) => (
-                        <OrderTableRow key={order.orderId} order={order} />
+                      orderGroups.map((group) => (
+                        <Fragment key={group.key}>
+                          <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableCell
+                              colSpan={8}
+                              className="py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-1">
+                                <span>{group.label}</span>
+                                <span className="font-normal normal-case">
+                                  {group.orders.length}{' '}
+                                  {group.orders.length === 1
+                                    ? 'pedido'
+                                    : 'pedidos'}
+                                </span>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                          {group.orders.map((order) => (
+                            <OrderTableRow key={order.orderId} order={order} />
+                          ))}
+                        </Fragment>
                       ))}
                   </TableBody>
                 </Table>

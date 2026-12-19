@@ -21,6 +21,7 @@ const orderFilterSchema = z.object({
   orderId: z.string().optional(),
   customerName: z.string().optional(),
   status: z.string().optional(),
+  scheduled: z.string().optional(),
 })
 
 type OrderFiltersSchema = z.infer<typeof orderFilterSchema>
@@ -31,11 +32,18 @@ export function OrderTableFilters() {
   const orderId = searchParams.get('orderId')
   const customerName = searchParams.get('customerName')
   const status = searchParams.get('status')
+  const scheduledParam = searchParams.get('scheduled')
+  const scheduled =
+    scheduledParam === 'scheduled' || scheduledParam === 'immediate'
+      ? scheduledParam
+      : 'all'
   const perPage = searchParams.get('perPage')
 
   // Restore from localStorage on initial mount if URL has no filters
   useEffect(() => {
-    const hasUrlFilters = Boolean(orderId || customerName || status || perPage)
+    const hasUrlFilters = Boolean(
+      orderId || customerName || status || scheduledParam || perPage,
+    )
     if (hasUrlFilters) return
     try {
       const raw = localStorage.getItem('pizzashop:orders:filters:v1')
@@ -45,6 +53,9 @@ export function OrderTableFilters() {
         if (saved.customerName) state.set('customerName', saved.customerName)
         if (saved.orderId) state.set('orderId', saved.orderId)
         if (saved.status) state.set('status', saved.status)
+        if (saved.scheduled && saved.scheduled !== 'all') {
+          state.set('scheduled', saved.scheduled)
+        }
         if (saved.perPage) state.set('perPage', saved.perPage)
         state.set('page', '1')
         return state
@@ -62,6 +73,7 @@ export function OrderTableFilters() {
         customerName: customerName ?? '',
         orderId: orderId ?? '',
         status: status ?? 'all',
+        scheduled,
       },
     })
 
@@ -70,14 +82,27 @@ export function OrderTableFilters() {
       customerName: customerName ?? '',
       orderId: orderId ?? '',
       status: status ?? 'all',
+      scheduled,
     })
-  }, [customerName, orderId, status, reset])
+  }, [customerName, orderId, status, scheduled, reset])
 
-  function handleFilter({ customerName, orderId, status }: OrderFiltersSchema) {
+  function handleFilter({
+    customerName,
+    orderId,
+    status,
+    scheduled,
+  }: OrderFiltersSchema) {
+    const scheduledValue = scheduled ?? 'all'
+
     try {
       localStorage.setItem(
         'pizzashop:orders:filters:v1',
-        JSON.stringify({ customerName, orderId, status }),
+        JSON.stringify({
+          customerName,
+          orderId,
+          status,
+          scheduled: scheduledValue,
+        }),
       )
     } catch {
       // ignore
@@ -96,6 +121,12 @@ export function OrderTableFilters() {
         state.set('status', status)
       } else state.delete('status')
 
+      if (scheduledValue && scheduledValue !== 'all') {
+        state.set('scheduled', scheduledValue)
+      } else {
+        state.delete('scheduled')
+      }
+
       state.set('page', '1')
 
       return state
@@ -113,12 +144,13 @@ export function OrderTableFilters() {
       state.delete('customerName')
       state.delete('orderId')
       state.delete('status')
+      state.delete('scheduled')
 
       state.set('page', '1')
 
       return state
     })
-    reset({ customerName: '', orderId: '', status: 'all' })
+    reset({ customerName: '', orderId: '', status: 'all', scheduled: 'all' })
   }
 
   return (
@@ -165,6 +197,33 @@ export function OrderTableFilters() {
               <SelectItem value="processing">Em preparo</SelectItem>
               <SelectItem value="delivering">Em entrega</SelectItem>
               <SelectItem value="delivered">Entregue</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
+      />
+
+      <Controller
+        name="scheduled"
+        control={control}
+        render={({ field: { name, onChange, value, disabled } }) => (
+          <Select
+            defaultValue="all"
+            name={name}
+            onValueChange={onChange}
+            value={value ?? 'all'}
+            disabled={disabled}
+          >
+            <SelectTrigger
+              aria-label="Filtro de agendamento"
+              className="h-8 w-full sm:w-[140px]"
+            >
+              <SelectValue />
+            </SelectTrigger>
+
+            <SelectContent>
+              <SelectItem value="all">Todos</SelectItem>
+              <SelectItem value="scheduled">Agendados</SelectItem>
+              <SelectItem value="immediate">Imediatos</SelectItem>
             </SelectContent>
           </Select>
         )}

@@ -25,6 +25,11 @@ export function OrderReceipt({
   const formattedDate = format(parseISO(order.createdAt), 'dd/MM/yyyy HH:mm', {
     locale: ptBR,
   })
+  const formattedScheduledAt = order.scheduledAt
+    ? format(parseISO(order.scheduledAt), "dd/MM/yyyy 'às' HH:mm", {
+        locale: ptBR,
+      })
+    : null
 
   return (
     <div className={`print-receipt receipt-${paperSize} space-y-2 p-4`}>
@@ -45,6 +50,12 @@ export function OrderReceipt({
           <span className="font-medium">Status:</span>{' '}
           {STATUS_LABELS[order.status]}
         </p>
+        {formattedScheduledAt && (
+          <p>
+            <span className="font-medium">Agendado para:</span>{' '}
+            {formattedScheduledAt}
+          </p>
+        )}
       </div>
 
       <table className="w-full text-sm">

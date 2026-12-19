@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addDays, formatDistanceToNow } from 'date-fns'
+import {
+  addDays,
+  format,
+  formatDistanceToNow,
+  isValid,
+  parseISO,
+} from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ArrowRight, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -21,6 +27,12 @@ import { OrderDetails } from './order-details'
 
 export interface OrderTableRowProps {
   order: Order
+}
+
+function formatScheduledAt(value: string) {
+  const date = parseISO(value)
+  if (!isValid(date)) return value
+  return format(date, 'dd/MM HH:mm', { locale: ptBR })
 }
 
 export function OrderTableRow({ order }: OrderTableRowProps) {
@@ -125,13 +137,27 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
           {order.orderId}
         </TableCell>
         <TableCell className="text-muted-foreground">
-          {formatDistanceToNow(
-            order.createdAt ?? generateRandomDate(new Date()),
-            {
-              locale: ptBR,
-              addSuffix: true,
-            },
-          )}
+          <div className="flex flex-col gap-1">
+            <span>
+              {formatDistanceToNow(
+                order.createdAt ?? generateRandomDate(new Date()),
+                {
+                  locale: ptBR,
+                  addSuffix: true,
+                },
+              )}
+            </span>
+            {order.scheduledAt && (
+              <span className="flex flex-wrap items-center gap-1 text-xs">
+                <span className="inline-flex w-fit items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                  Agendado
+                </span>
+                <span className="whitespace-nowrap font-medium text-foreground">
+                  {formatScheduledAt(order.scheduledAt)}
+                </span>
+              </span>
+            )}
+          </div>
         </TableCell>
         <TableCell>
           <OrderStatus status={order.status} />
