@@ -84,7 +84,7 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 7. Cupons e promoções.
 8. Relatórios exportáveis.
 9. Avaliações com resposta. ✅ Executado (spec/plano + implementação: migration 0009, GET/PATCH/POST, página /evaluations, testes API/Web, validação visual).
-10. Agendamento de pedidos. ✅ Executado (spec/plano + implementação: migration 0010, disponibilidade, criação agendada com capacidade, cancelamento cliente, settings, lista/filtros, testes API/Web, validação visual). ✅ Executado (spec/plano + implementação: migration 0010, disponibilidade, criação agendada com capacidade, cancelamento cliente, settings, lista/filtros, testes API/Web, validação visual).
+10. Agendamento de pedidos. ✅ Executado (spec/plano + implementação: migration 0010, disponibilidade, criação agendada com capacidade, cancelamento cliente, settings, lista/filtros, testes API/Web, validação visual).
 11. Tracking de entrega.
 12. Notificações push/e-mail.
 
