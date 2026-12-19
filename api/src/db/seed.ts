@@ -5,6 +5,7 @@ import {
   evaluations,
   orders,
   products,
+  restaurantOpeningHours,
   restaurants,
   users,
 } from './schema'
@@ -76,10 +77,27 @@ const [restaurant] = await db
     name: faker.company.name(),
     description: faker.lorem.paragraph(),
     managerId: manager.id,
+    schedulingEnabled: true,
+    schedulingCapacityPerWindow: 3,
   })
   .returning()
 
 console.log(chalk.yellow('✔ Created restaurant'))
+
+/**
+ * Create opening hours (all days)
+ */
+await db.insert(restaurantOpeningHours).values(
+  Array.from({ length: 7 }, (_, dayOfWeek) => ({
+    restaurantId: restaurant.id,
+    dayOfWeek,
+    openTime: '10:00',
+    closeTime: '23:00',
+    closed: false,
+  })),
+)
+
+console.log(chalk.yellow('✔ Created opening hours'))
 
 /**
  * Create products
@@ -252,6 +270,71 @@ for (let i = 0; i < 200; i++) {
     totalInCents,
     createdAt: faker.date.recent({
       days: 40,
+    }),
+  })
+}
+
+/**
+ * Create scheduled orders for today
+ */
+const now = new Date()
+const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+
+const scheduledOrdersConfig: {
+  hour: number
+  minute: number
+  status: (typeof orders.$inferInsert)['status']
+  customerId: string
+}[] = [
+  { hour: 11, minute: 0, status: 'pending', customerId: customer1.id },
+  { hour: 12, minute: 30, status: 'processing', customerId: customer2.id },
+  { hour: 18, minute: 30, status: 'delivered', customerId: customer3.id },
+  { hour: 19, minute: 0, status: 'pending', customerId: customer1.id },
+  { hour: 19, minute: 15, status: 'pending', customerId: customer2.id },
+  { hour: 20, minute: 0, status: 'canceled', customerId: customer3.id },
+]
+
+for (const config of scheduledOrdersConfig) {
+  const orderId = createId()
+
+  const orderProducts = faker.helpers.arrayElements(availableProducts, {
+    min: 1,
+    max: 3,
+  })
+
+  let totalInCents = 0
+
+  orderProducts.forEach((orderProduct) => {
+    const quantity = faker.number.int({
+      min: 1,
+      max: 3,
+    })
+
+    totalInCents += orderProduct.priceInCents * quantity
+
+    orderItemsToPush.push({
+      orderId,
+      productId: orderProduct.id,
+      priceInCents: orderProduct.priceInCents,
+      quantity,
+    })
+  })
+
+  ordersToInsert.push({
+    id: orderId,
+    customerId: config.customerId,
+    restaurantId: restaurant.id,
+    status: config.status,
+    totalInCents,
+    scheduledAt: new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+      config.hour,
+      config.minute,
+    ),
+    createdAt: faker.date.recent({
+      days: 2,
     }),
   })
 }
