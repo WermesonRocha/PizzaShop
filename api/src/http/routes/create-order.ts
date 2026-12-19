@@ -8,6 +8,7 @@ import { NotFoundError } from './errors/not-found-error'
 import { BadRequestError } from './errors/bad-request-error'
 import { and, eq, gte, inArray, lt, ne, sql } from 'drizzle-orm'
 import { broadcast } from '../events'
+import { geocodeAddress } from './get-order-tracking'
 import {
   SCHEDULING_MIN_LEAD_MINUTES,
   SCHEDULING_WINDOW_MINUTES,
@@ -97,6 +98,27 @@ function buildOrderProducts(productsFound: Product[], items: OrderItemInput[]) {
   })
 }
 
+async function resolveDeliveryCoordinates(deliveryAddress?: string) {
+  if (!deliveryAddress) {
+    return { deliveryLatitude: null, deliveryLongitude: null }
+  }
+
+  try {
+    const point = await geocodeAddress(deliveryAddress)
+
+    if (!point) {
+      return { deliveryLatitude: null, deliveryLongitude: null }
+    }
+
+    return {
+      deliveryLatitude: point.latitude,
+      deliveryLongitude: point.longitude,
+    }
+  } catch {
+    return { deliveryLatitude: null, deliveryLongitude: null }
+  }
+}
+
 function validateStockAvailability(
   productsFound: Product[],
   requestedByProduct: Map<string, number>,
@@ -124,7 +146,7 @@ export const createOrder = new Elysia()
     '/restaurants/:restaurantId/orders',
     async ({ params, body, getCurrentUser, set }) => {
       const { restaurantId } = params
-      const { items, scheduledAt } = body
+      const { items, scheduledAt, deliveryAddress } = body
 
       let scheduledDate: Date | null = null
 
@@ -254,6 +276,8 @@ export const createOrder = new Elysia()
         }
 
         const productsIds = items.map((item) => item.productId)
+        const { deliveryLatitude, deliveryLongitude } =
+          await resolveDeliveryCoordinates(deliveryAddress)
 
         const scheduledResult = await db.transaction(async (tx) => {
           const [lockedRestaurant] = await tx
@@ -321,6 +345,9 @@ export const createOrder = new Elysia()
               customerId,
               restaurantId,
               scheduledAt: targetScheduledAt,
+              deliveryAddress: deliveryAddress ?? null,
+              deliveryLatitude,
+              deliveryLongitude,
             })
             .returning({
               id: orders.id,
@@ -437,6 +464,9 @@ export const createOrder = new Elysia()
         return total + orderItem.subtotalInCents
       }, 0)
 
+      const { deliveryLatitude, deliveryLongitude } =
+        await resolveDeliveryCoordinates(deliveryAddress)
+
       const order = await db.transaction(async (tx) => {
         const [createdOrder] = await tx
           .insert(orders)
@@ -444,6 +474,9 @@ export const createOrder = new Elysia()
             totalInCents,
             customerId,
             restaurantId,
+            deliveryAddress: deliveryAddress ?? null,
+            deliveryLatitude,
+            deliveryLongitude,
           })
           .returning({
             id: orders.id,
@@ -502,6 +535,7 @@ export const createOrder = new Elysia()
           { minItems: 1, maxItems: 50 },
         ),
         scheduledAt: t.Optional(t.String({ format: 'date-time' })),
+        deliveryAddress: t.Optional(t.String({ minLength: 1 })),
       }),
       params: t.Object({
         restaurantId: t.String(),

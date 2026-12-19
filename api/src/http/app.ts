@@ -41,6 +41,7 @@ import { getSchedulingAvailability } from './routes/get-scheduling-availability'
 import { updateSchedulingSettings } from './routes/update-scheduling-settings'
 import { updateDeliveryLocation } from './routes/update-delivery-location'
 import { getOrderTracking } from './routes/get-order-tracking'
+import { updateTrackingSettings } from './routes/update-tracking-settings'
 
 export function buildApp() {
   const app = new Elysia()
@@ -99,6 +100,7 @@ export function buildApp() {
     .use(updateSchedulingSettings)
     .use(updateDeliveryLocation)
     .use(getOrderTracking)
+    .use(updateTrackingSettings)
     .use(approveOrder)
     .use(cancelOrder)
     .use(dispatchOrder)

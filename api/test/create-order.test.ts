@@ -16,6 +16,7 @@ import {
   restaurants,
 } from '@/db/schema'
 import { buildApp } from '@/http/app'
+import { clearGeocodingCache } from '@/http/routes/get-order-tracking'
 import { createUser, createRestaurant, resetDatabase } from './helpers/db'
 import { loginAs } from './helpers/auth'
 
@@ -994,5 +995,216 @@ describe('scheduled order validation order', () => {
     expect(await res.json()).toMatchObject({
       code: 'SCHEDULING_CAPACITY_REACHED',
     })
+  })
+})
+
+const realFetch = globalThis.fetch
+type FetchInput = Parameters<typeof fetch>[0]
+
+let trackingFetchCalls: { url: string; init?: RequestInit }[] = []
+
+function mockTrackingFetch(
+  handler: (url: string, init?: RequestInit) => Promise<Response> | Response,
+) {
+  trackingFetchCalls = []
+  globalThis.fetch = (async (input: FetchInput, init?: RequestInit) => {
+    const url =
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url
+
+    trackingFetchCalls.push({ url, init })
+
+    return handler(url, init)
+  }) as unknown as typeof fetch
+}
+
+function jsonResponse(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+async function createTrackingSetup() {
+  const manager = await createUser({
+    name: 'Manager',
+    email: 'manager@example.com',
+    role: 'manager',
+  })
+  const customer = await createUser({
+    name: 'Customer',
+    email: 'customer@example.com',
+    role: 'customer',
+  })
+  const restaurant = await createRestaurant(manager.id, 'Restaurant')
+
+  const [product] = await db
+    .insert(products)
+    .values({
+      name: 'Pizza',
+      priceInCents: 1000,
+      stock: 10,
+      restaurantId: restaurant.id,
+    })
+    .returning()
+
+  const cookie = await loginAs(app, customer.id)
+
+  return { manager, customer, restaurant, product, cookie }
+}
+
+describe('create order delivery geocoding', () => {
+  beforeEach(() => {
+    clearGeocodingCache()
+    mockTrackingFetch((url) => {
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+  })
+
+  afterEach(() => {
+    clearGeocodingCache()
+    globalThis.fetch = realFetch
+  })
+
+  it('accepts deliveryAddress and stores geocoded coordinates', async () => {
+    const { restaurant, product, cookie } = await createTrackingSetup()
+
+    mockTrackingFetch((url) => {
+      if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+        return jsonResponse([{ lat: '-23.5505', lon: '-46.6333' }])
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+
+    const res = await postOrder(
+      restaurant.id,
+      {
+        ...buildOrderBody(product.id),
+        deliveryAddress: 'Rua A, 123 - São Paulo',
+      },
+      cookie,
+    )
+    expect(res.status).toBe(201)
+
+    const [orderRow] = await db.select().from(orders)
+    expect(orderRow.deliveryAddress).toBe('Rua A, 123 - São Paulo')
+    expect(orderRow.deliveryLatitude).toBe(-23.5505)
+    expect(orderRow.deliveryLongitude).toBe(-46.6333)
+
+    expect(trackingFetchCalls).toHaveLength(1)
+    const geocodeUrl = new URL(trackingFetchCalls[0].url)
+    expect(geocodeUrl.searchParams.get('format')).toBe('json')
+    expect(geocodeUrl.searchParams.get('limit')).toBe('1')
+    expect(geocodeUrl.searchParams.get('q')).toBe('Rua A, 123 - São Paulo')
+  })
+
+  it('does not block order creation when geocoding fails', async () => {
+    const { restaurant, product, cookie } = await createTrackingSetup()
+
+    mockTrackingFetch(() => {
+      throw new Error('network down')
+    })
+
+    const res = await postOrder(
+      restaurant.id,
+      {
+        ...buildOrderBody(product.id),
+        deliveryAddress: 'Rua Inexistente, 999',
+      },
+      cookie,
+    )
+    expect(res.status).toBe(201)
+
+    const [orderRow] = await db.select().from(orders)
+    expect(orderRow.deliveryAddress).toBe('Rua Inexistente, 999')
+    expect(orderRow.deliveryLatitude).toBeNull()
+    expect(orderRow.deliveryLongitude).toBeNull()
+    expect(trackingFetchCalls).toHaveLength(1)
+  })
+
+  it('reuses cached geocoding for repeated normalized addresses', async () => {
+    const { restaurant, product, cookie } = await createTrackingSetup()
+
+    mockTrackingFetch((url) => {
+      if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+        return jsonResponse([{ lat: '-23.55', lon: '-46.63' }])
+      }
+      throw new Error(`Unexpected fetch: ${url}`)
+    })
+
+    const firstRes = await postOrder(
+      restaurant.id,
+      { ...buildOrderBody(product.id), deliveryAddress: 'Rua A, 123' },
+      cookie,
+    )
+    expect(firstRes.status).toBe(201)
+
+    const secondRes = await postOrder(
+      restaurant.id,
+      { ...buildOrderBody(product.id), deliveryAddress: '  rua a,   123  ' },
+      cookie,
+    )
+    expect(secondRes.status).toBe(201)
+
+    expect(trackingFetchCalls).toHaveLength(1)
+
+    const orderRows = await db.select().from(orders)
+    expect(orderRows).toHaveLength(2)
+    for (const row of orderRows) {
+      expect(row.deliveryLatitude).toBe(-23.55)
+      expect(row.deliveryLongitude).toBe(-46.63)
+    }
+  })
+
+  it('does not geocode when deliveryAddress is omitted', async () => {
+    const { restaurant, product, cookie } = await createTrackingSetup()
+
+    const res = await postOrder(
+      restaurant.id,
+      buildOrderBody(product.id),
+      cookie,
+    )
+    expect(res.status).toBe(201)
+
+    const [orderRow] = await db.select().from(orders)
+    expect(orderRow.deliveryAddress).toBeNull()
+    expect(orderRow.deliveryLatitude).toBeNull()
+    expect(orderRow.deliveryLongitude).toBeNull()
+    expect(trackingFetchCalls).toHaveLength(0)
+  })
+
+  it('stores deliveryAddress and geocoded coordinates on scheduled orders', async () => {
+    setSystemTime(DEFAULT_NOW)
+    try {
+      const { restaurant, product, cookie } = await createSchedulingSetup()
+
+      mockTrackingFetch((url) => {
+        if (url.startsWith('https://nominatim.openstreetmap.org/search')) {
+          return jsonResponse([{ lat: '-23.56', lon: '-46.64' }])
+        }
+        throw new Error(`Unexpected fetch: ${url}`)
+      })
+
+      const res = await postOrder(
+        restaurant.id,
+        {
+          ...buildOrderBody(product.id, '2026-12-19T11:30:00-03:00'),
+          deliveryAddress: 'Rua Agendada, 10',
+        },
+        cookie,
+      )
+      expect(res.status).toBe(201)
+
+      const [orderRow] = await db.select().from(orders)
+      expect(orderRow.deliveryAddress).toBe('Rua Agendada, 10')
+      expect(orderRow.deliveryLatitude).toBe(-23.56)
+      expect(orderRow.deliveryLongitude).toBe(-46.64)
+      expect(trackingFetchCalls).toHaveLength(1)
+    } finally {
+      setSystemTime()
+    }
   })
 })
