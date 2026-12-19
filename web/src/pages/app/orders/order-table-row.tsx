@@ -80,7 +80,7 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
       mutationFn: approveOrder,
       async onSuccess(_, { orderId }) {
         updateOrdersStatusOnCache(orderId, 'processing')
-        if (autoPrint) {
+        if (autoPrint && !order.scheduledAt) {
           try {
             const [details, restaurant] = await Promise.all([
               getOrderDetails({ orderId }),

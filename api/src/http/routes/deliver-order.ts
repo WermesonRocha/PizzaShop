@@ -28,6 +28,15 @@ export const deliverOrder = new Elysia().use(authentication).patch(
       throw new UnauthorizedError()
     }
 
+    if (order.scheduledAt && new Date(order.scheduledAt) > new Date()) {
+      set.status = 400
+
+      return {
+        code: 'SCHEDULED_NOT_DUE',
+        message: 'O pedido agendado ainda não está no horário de envio.',
+      }
+    }
+
     if (order.status !== 'delivering') {
       set.status = 400
 
