@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
+import { eq } from 'drizzle-orm'
 import { buildApp } from '@/http/app'
 import { db } from '@/db/connection'
 import { evaluations } from '@/db/schema'
@@ -687,5 +688,558 @@ describe('POST /evaluations', () => {
     )
     expect(res.status).toBe(404)
     expect(await res.json()).toMatchObject({ code: 'NOT_FOUND' })
+  })
+})
+
+function patchEvaluation(
+  cookie: string | null,
+  id: string,
+  body: unknown,
+): Promise<Response> {
+  return app.handle(
+    new Request(`http://localhost/evaluations/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        ...(cookie ? { cookie } : {}),
+      },
+      body: JSON.stringify(body),
+    }),
+  )
+}
+
+function patchEvaluationRaw(
+  cookie: string | null,
+  id: string,
+  rawBody: string | undefined,
+): Promise<Response> {
+  const headers: Record<string, string> = cookie ? { cookie } : {}
+
+  if (rawBody !== undefined) {
+    headers['content-type'] = 'application/json'
+  }
+
+  return app.handle(
+    new Request(`http://localhost/evaluations/${id}`, {
+      method: 'PATCH',
+      headers,
+      body: rawBody,
+    }),
+  )
+}
+
+async function findEvaluation(id: string) {
+  const [row] = await db
+    .select()
+    .from(evaluations)
+    .where(eq(evaluations.id, id))
+
+  return row
+}
+
+describe('PATCH /evaluations/:id', () => {
+  it('answers an evaluation with trimmed response and returns the full projection', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const customer = await createCustomer('Ana')
+    const evaluation = await insertEvaluation({
+      restaurantId: restaurant.id,
+      customerId: customer.id,
+      rate: 4,
+      comment: 'Boa pizza',
+    })
+
+    const response = await patchEvaluation(cookie, evaluation.id, {
+      response: '  Obrigado pela avaliação!  ',
+    })
+
+    expect(response.status).toBe(200)
+
+    const body = (await response.json()) as EvaluationItem
+
+    expect(Object.keys(body).sort()).toEqual(EVALUATION_KEYS)
+    expect(body).toMatchObject({
+      id: evaluation.id,
+      customerId: customer.id,
+      restaurantId: restaurant.id,
+      rate: 4,
+      comment: 'Boa pizza',
+      response: 'Obrigado pela avaliação!',
+      status: 'published',
+      featured: false,
+      customerName: 'Ana',
+    })
+    expect(body.respondedAt).not.toBeNull()
+
+    for (const sensitiveKey of ['email', 'phone', 'role']) {
+      expect(body).not.toHaveProperty(sensitiveKey)
+    }
+
+    const row = await findEvaluation(evaluation.id)
+    expect(row.response).toBe('Obrigado pela avaliação!')
+    expect(row.respondedAt).not.toBeNull()
+  })
+
+  it('edits an existing response and refreshes respondedAt', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const oldDate = new Date('2020-01-01T10:00:00Z')
+    const evaluation = await insertEvaluation({
+      restaurantId: restaurant.id,
+      response: 'Resposta antiga',
+      respondedAt: oldDate,
+      updatedAt: oldDate,
+    })
+
+    const response = await patchEvaluation(cookie, evaluation.id, {
+      response: '  Resposta nova  ',
+    })
+
+    expect(response.status).toBe(200)
+
+    const body = (await response.json()) as EvaluationItem
+
+    expect(body.response).toBe('Resposta nova')
+    expect(new Date(body.respondedAt as string).getTime()).toBeGreaterThan(
+      oldDate.getTime(),
+    )
+    expect(new Date(body.updatedAt).getTime()).toBeGreaterThan(
+      oldDate.getTime(),
+    )
+  })
+
+  it('removes the response and clears respondedAt with response null', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({
+      restaurantId: restaurant.id,
+      response: 'Resposta',
+      respondedAt: new Date('2020-01-01T10:00:00Z'),
+    })
+
+    const response = await patchEvaluation(cookie, evaluation.id, {
+      response: null,
+    })
+
+    expect(response.status).toBe(200)
+
+    const body = (await response.json()) as EvaluationItem
+
+    expect(body.response).toBeNull()
+    expect(body.respondedAt).toBeNull()
+
+    const row = await findEvaluation(evaluation.id)
+    expect(row.response).toBeNull()
+    expect(row.respondedAt).toBeNull()
+  })
+
+  it('validates response emptiness and length after trim', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+
+    for (const invalid of ['', '   ', 'a'.repeat(501), `  ${'a'.repeat(501)}`]) {
+      const evaluation = await insertEvaluation({
+        restaurantId: restaurant.id,
+      })
+
+      const response = await patchEvaluation(cookie, evaluation.id, {
+        response: invalid,
+      })
+
+      expect(response.status).toBe(400)
+      const body = (await response.json()) as { code: string; message: string }
+      expect(body).toMatchObject({ code: 'BAD_REQUEST' })
+      expect(typeof body.message).toBe('string')
+    }
+
+    for (const valid of ['a'.repeat(500), `  ${'a'.repeat(500)}  `]) {
+      const evaluation = await insertEvaluation({
+        restaurantId: restaurant.id,
+      })
+
+      const response = await patchEvaluation(cookie, evaluation.id, {
+        response: valid,
+      })
+
+      expect(response.status).toBe(200)
+      const body = (await response.json()) as EvaluationItem
+      expect(body.response).toBe('a'.repeat(500))
+    }
+  })
+
+  it('returns 422 for non-string response', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    for (const value of [123, true, {}]) {
+      const response = await patchEvaluation(cookie, evaluation.id, {
+        response: value,
+      })
+
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ code: 'VALIDATION' })
+    }
+  })
+
+  it('rejects an empty body with 400 and unknown fields with 422', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    const emptyResponse = await patchEvaluation(cookie, evaluation.id, {})
+    expect(emptyResponse.status).toBe(400)
+    const emptyBody = (await emptyResponse.json()) as {
+      code: string
+      message: string
+    }
+    expect(emptyBody).toMatchObject({ code: 'BAD_REQUEST' })
+    expect(typeof emptyBody.message).toBe('string')
+
+    const unknownResponse = await patchEvaluation(cookie, evaluation.id, {
+      foo: 'bar',
+    })
+    expect(unknownResponse.status).toBe(422)
+    expect(await unknownResponse.json()).toEqual({ code: 'VALIDATION' })
+  })
+
+  it('returns 422 for missing, null or malformed JSON body', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    for (const rawBody of [undefined, 'null', '{']) {
+      const response = await patchEvaluationRaw(
+        cookie,
+        evaluation.id,
+        rawBody,
+      )
+
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ code: 'VALIDATION' })
+    }
+  })
+
+  it('accepts featured false and response null as present fields', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    const featuredResponse = await patchEvaluation(cookie, evaluation.id, {
+      featured: false,
+    })
+    expect(featuredResponse.status).toBe(200)
+    expect(((await featuredResponse.json()) as EvaluationItem).featured).toBe(
+      false,
+    )
+
+    const responseNull = await patchEvaluation(cookie, evaluation.id, {
+      response: null,
+    })
+    expect(responseNull.status).toBe(200)
+    expect(((await responseNull.json()) as EvaluationItem).response).toBeNull()
+  })
+
+  it('validates status and featured schema types', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    for (const body of [
+      { status: 'archived' },
+      { status: '' },
+      { featured: 'true' },
+      { featured: 1 },
+    ]) {
+      const response = await patchEvaluation(cookie, evaluation.id, body)
+
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ code: 'VALIDATION' })
+    }
+  })
+
+  it('accepts ids with 1 and 64 characters and rejects 65 with 422', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const shortId = 'a'
+    const longId = 'b'.repeat(64)
+    await insertEvaluation({ id: shortId, restaurantId: restaurant.id })
+    await insertEvaluation({ id: longId, restaurantId: restaurant.id })
+
+    const shortResponse = await patchEvaluation(cookie, shortId, {
+      response: 'ok',
+    })
+    expect(shortResponse.status).toBe(200)
+
+    const longResponse = await patchEvaluation(cookie, longId, {
+      response: 'ok',
+    })
+    expect(longResponse.status).toBe(200)
+
+    const tooLongResponse = await patchEvaluation(cookie, 'c'.repeat(65), {
+      response: 'ok',
+    })
+    expect(tooLongResponse.status).toBe(422)
+    expect(await tooLongResponse.json()).toEqual({ code: 'VALIDATION' })
+  })
+
+  it('clears featured when hiding without explicit featured', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({
+      restaurantId: restaurant.id,
+      status: 'published',
+      featured: true,
+    })
+
+    const response = await patchEvaluation(cookie, evaluation.id, {
+      status: 'hidden',
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      status: 'hidden',
+      featured: false,
+    })
+  })
+
+  it('rejects hiding a featured evaluation and featuring a hidden one', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const published = await insertEvaluation({
+      restaurantId: restaurant.id,
+      status: 'published',
+      featured: false,
+    })
+    const hidden = await insertEvaluation({
+      restaurantId: restaurant.id,
+      status: 'hidden',
+      featured: false,
+    })
+
+    const conflictResponse = await patchEvaluation(cookie, published.id, {
+      status: 'hidden',
+      featured: true,
+    })
+    expect(conflictResponse.status).toBe(400)
+    expect(await conflictResponse.json()).toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+
+    const featureHiddenResponse = await patchEvaluation(cookie, hidden.id, {
+      featured: true,
+    })
+    expect(featureHiddenResponse.status).toBe(400)
+    expect(await featureHiddenResponse.json()).toMatchObject({
+      code: 'BAD_REQUEST',
+    })
+
+    const publishedRow = await findEvaluation(published.id)
+    expect(publishedRow.status).toBe('published')
+    expect(publishedRow.featured).toBe(false)
+
+    const hiddenRow = await findEvaluation(hidden.id)
+    expect(hiddenRow.status).toBe('hidden')
+    expect(hiddenRow.featured).toBe(false)
+  })
+
+  it('publishes and features a hidden evaluation, and features a published one', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const hidden = await insertEvaluation({
+      restaurantId: restaurant.id,
+      status: 'hidden',
+      featured: false,
+    })
+    const published = await insertEvaluation({
+      restaurantId: restaurant.id,
+      status: 'published',
+      featured: false,
+    })
+
+    const publishResponse = await patchEvaluation(cookie, hidden.id, {
+      status: 'published',
+      featured: true,
+    })
+    expect(publishResponse.status).toBe(200)
+    expect(await publishResponse.json()).toMatchObject({
+      status: 'published',
+      featured: true,
+    })
+
+    const featureResponse = await patchEvaluation(cookie, published.id, {
+      featured: true,
+    })
+    expect(featureResponse.status).toBe(200)
+    expect(await featureResponse.json()).toMatchObject({
+      status: 'published',
+      featured: true,
+    })
+  })
+
+  it('preserves respondedAt on moderation and featured changes and always updates updatedAt', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const oldRespondedAt = new Date('2020-01-01T10:00:00Z')
+    const oldUpdatedAt = new Date('2020-01-02T10:00:00Z')
+    const evaluation = await insertEvaluation({
+      restaurantId: restaurant.id,
+      response: 'Resposta',
+      respondedAt: oldRespondedAt,
+      updatedAt: oldUpdatedAt,
+      status: 'published',
+      featured: false,
+    })
+
+    const firstResponse = await patchEvaluation(cookie, evaluation.id, {
+      featured: true,
+    })
+    expect(firstResponse.status).toBe(200)
+
+    const firstBody = (await firstResponse.json()) as EvaluationItem
+    expect(new Date(firstBody.respondedAt as string).getTime()).toBe(
+      oldRespondedAt.getTime(),
+    )
+    expect(new Date(firstBody.updatedAt).getTime()).toBeGreaterThan(
+      oldUpdatedAt.getTime(),
+    )
+
+    await db
+      .update(evaluations)
+      .set({ updatedAt: oldUpdatedAt })
+      .where(eq(evaluations.id, evaluation.id))
+
+    const idempotentResponse = await patchEvaluation(cookie, evaluation.id, {
+      featured: true,
+    })
+    expect(idempotentResponse.status).toBe(200)
+
+    const idempotentBody = (await idempotentResponse.json()) as EvaluationItem
+    expect(new Date(idempotentBody.respondedAt as string).getTime()).toBe(
+      oldRespondedAt.getTime(),
+    )
+    expect(new Date(idempotentBody.updatedAt).getTime()).toBeGreaterThan(
+      oldUpdatedAt.getTime(),
+    )
+  })
+
+  it('returns customerName null without omitting the key when there is no customer', async () => {
+    const { restaurant, cookie } = await setupRestaurant()
+    const evaluation = await insertEvaluation({
+      restaurantId: restaurant.id,
+      customerId: null,
+    })
+
+    const response = await patchEvaluation(cookie, evaluation.id, {
+      response: 'Obrigado!',
+    })
+
+    expect(response.status).toBe(200)
+
+    const body = (await response.json()) as EvaluationItem
+
+    expect(Object.keys(body).sort()).toEqual(EVALUATION_KEYS)
+    expect(body.customerName).toBeNull()
+    expect(body).toHaveProperty('customerName')
+  })
+
+  it('returns 404 for a nonexistent evaluation', async () => {
+    const { cookie } = await setupRestaurant()
+
+    const response = await patchEvaluation(cookie, 'nao-existe', {
+      response: 'ok',
+    })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ code: 'NOT_FOUND' })
+  })
+
+  it('returns 404 for another restaurant evaluation without changing the database', async () => {
+    const restaurantA = await setupRestaurant('Restaurant A')
+    const restaurantB = await setupRestaurant('Restaurant B')
+    const evaluationB = await insertEvaluation({
+      restaurantId: restaurantB.restaurant.id,
+      response: 'Original',
+      respondedAt: new Date('2020-01-01T10:00:00Z'),
+      status: 'published',
+      featured: false,
+    })
+
+    const response = await patchEvaluation(restaurantA.cookie, evaluationB.id, {
+      response: 'Alterada',
+      status: 'hidden',
+      featured: false,
+    })
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ code: 'NOT_FOUND' })
+
+    const row = await findEvaluation(evaluationB.id)
+    expect(row.response).toBe('Original')
+    expect(row.status).toBe('published')
+    expect(row.featured).toBe(false)
+    expect((row.respondedAt as Date).getTime()).toBe(
+      new Date('2020-01-01T10:00:00Z').getTime(),
+    )
+  })
+
+  it('allows an admin scoped to the restaurant', async () => {
+    const { restaurant } = await setupRestaurant()
+    const admin = await createUser({
+      name: 'Admin',
+      email: nextEmail('admin'),
+      role: 'admin',
+      restaurantId: restaurant.id,
+    })
+    const cookie = await loginAs(app, admin.id)
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    const response = await patchEvaluation(cookie, evaluation.id, {
+      featured: true,
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ featured: true })
+  })
+
+  it('returns 401 UNAUTHORIZED for anonymous requests', async () => {
+    const { restaurant } = await setupRestaurant()
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    const response = await patchEvaluation(null, evaluation.id, {
+      response: 'ok',
+    })
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({ code: 'UNAUTHORIZED' })
+
+    const row = await findEvaluation(evaluation.id)
+    expect(row.response).toBeNull()
+  })
+
+  for (const role of ['customer', 'kitchen', 'delivery'] as const) {
+    it(`returns 401 NOT_A_MANAGER for ${role}`, async () => {
+      const { restaurant } = await setupRestaurant()
+      const user = await createUser({
+        name: role,
+        email: nextEmail(role),
+        role,
+      })
+      const cookie = await loginAs(app, user.id)
+      const evaluation = await insertEvaluation({
+        restaurantId: restaurant.id,
+      })
+
+      const response = await patchEvaluation(cookie, evaluation.id, {
+        response: 'ok',
+      })
+
+      expect(response.status).toBe(401)
+      expect(await response.json()).toMatchObject({ code: 'NOT_A_MANAGER' })
+    })
+  }
+
+  it('returns 401 NOT_A_MANAGER for an admin without a restaurant', async () => {
+    const { restaurant } = await setupRestaurant()
+    const admin = await createUser({
+      name: 'Admin sem loja',
+      email: nextEmail('admin'),
+      role: 'admin',
+    })
+    const cookie = await loginAs(app, admin.id)
+    const evaluation = await insertEvaluation({ restaurantId: restaurant.id })
+
+    const response = await patchEvaluation(cookie, evaluation.id, {
+      response: 'ok',
+    })
+
+    expect(response.status).toBe(401)
+    expect(await response.json()).toMatchObject({ code: 'NOT_A_MANAGER' })
   })
 })

@@ -12,6 +12,7 @@ import { cancelOrder } from './routes/cancel-order'
 import { getOrders } from './routes/get-orders'
 import { createEvaluation } from './routes/create-evaluation'
 import { getEvaluations } from './routes/get-evaluations'
+import { updateEvaluation } from './routes/update-evaluation'
 import { updateMenu } from './routes/update-menu'
 import { updateProfile } from './routes/update-profile'
 import { authentication } from './authentication'
@@ -100,6 +101,7 @@ export function buildApp() {
     .use(getOrderDetails)
     .use(createEvaluation)
     .use(getEvaluations)
+    .use(updateEvaluation)
     .use(updateMenu)
     .use(updateProfile)
     .use(getMonthReceipt)
