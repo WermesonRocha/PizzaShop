@@ -7,7 +7,7 @@ import {
   parseISO,
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { ArrowRight, Search, X } from 'lucide-react'
+import { ArrowRight, MapPin, Search, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { approveOrder } from '@/api/approve-order'
@@ -27,6 +27,7 @@ import { OrderDetails } from './order-details'
 
 export interface OrderTableRowProps {
   order: Order
+  onTrackOrder?: (orderId: string) => void
 }
 
 function formatScheduledAt(value: string) {
@@ -35,7 +36,7 @@ function formatScheduledAt(value: string) {
   return format(date, 'dd/MM HH:mm', { locale: ptBR })
 }
 
-export function OrderTableRow({ order }: OrderTableRowProps) {
+export function OrderTableRow({ order, onTrackOrder }: OrderTableRowProps) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false)
   const [printData, setPrintData] = useState<{
     order: Awaited<ReturnType<typeof getOrderDetails>>
@@ -197,16 +198,27 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
           )}
 
           {order.status === 'delivering' && (
-            <Button
-              disabled={isDeliveringOrder}
-              onClick={() => deliverOrderFn({ orderId: order.orderId })}
-              variant="outline"
-              size="xs"
-              className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
-            >
-              <ArrowRight className="mr-1 h-3 w-3" />
-              Entregue
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                onClick={() => onTrackOrder?.(order.orderId)}
+                variant="outline"
+                size="xs"
+              >
+                <MapPin className="mr-1 h-3 w-3" />
+                Rastrear
+              </Button>
+              <Button
+                disabled={isDeliveringOrder}
+                onClick={() => deliverOrderFn({ orderId: order.orderId })}
+                variant="outline"
+                size="xs"
+                className="border-emerald-500/60 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 hover:text-emerald-600 dark:text-emerald-400 dark:hover:text-emerald-400"
+              >
+                <ArrowRight className="mr-1 h-3 w-3" />
+                Entregue
+              </Button>
+            </div>
           )}
         </TableCell>
         <TableCell className="px-2">

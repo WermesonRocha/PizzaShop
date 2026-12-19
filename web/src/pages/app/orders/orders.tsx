@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { format, isValid, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { Fragment } from 'react'
+import { Fragment, useState } from 'react'
 import { Helmet } from 'react-helmet-async'
 import { useSearchParams } from 'react-router-dom'
 import { z } from 'zod'
 
 import { getOrders, Order } from '@/api/get-orders'
+import { DeliveryTrackingDialog } from '@/components/delivery-tracking-dialog'
 import { Pagination } from '@/components/pagination'
 import { Button } from '@/components/ui/button'
 import {
@@ -77,6 +78,7 @@ function groupOrders(orders: Order[]): OrderGroup[] {
 
 export function Orders() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null)
   const pageIndex = z.coerce
     .number()
     .transform((page) => page - 1)
@@ -203,7 +205,7 @@ export function Orders() {
               </p>
 
               <div className="overflow-hidden rounded-md border">
-                <Table className="min-w-[960px]">
+                <Table className="min-w-[1040px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[64px]"></TableHead>
@@ -222,7 +224,7 @@ export function Orders() {
                       <TableHead className="w-[160px] whitespace-nowrap">
                         Total do pedido
                       </TableHead>
-                      <TableHead className="w-[140px] px-2"></TableHead>
+                      <TableHead className="w-[220px] px-2"></TableHead>
                       <TableHead className="w-[120px] px-2"></TableHead>
                     </TableRow>
                   </TableHeader>
@@ -250,7 +252,11 @@ export function Orders() {
                             </TableCell>
                           </TableRow>
                           {group.orders.map((order) => (
-                            <OrderTableRow key={order.orderId} order={order} />
+                            <OrderTableRow
+                              key={order.orderId}
+                              order={order}
+                              onTrackOrder={setTrackingOrderId}
+                            />
                           ))}
                         </Fragment>
                       ))}
@@ -301,6 +307,16 @@ export function Orders() {
           )}
         </div>
       </div>
+
+      {trackingOrderId && (
+        <DeliveryTrackingDialog
+          open
+          orderId={trackingOrderId}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setTrackingOrderId(null)
+          }}
+        />
+      )}
     </>
   )
 }
