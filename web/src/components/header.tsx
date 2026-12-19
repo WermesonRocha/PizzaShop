@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Bell,
   BookOpen,
   Clock,
@@ -27,43 +28,48 @@ export function Header({ unreadCount = 0 }: { unreadCount?: number }) {
 
         <Separator orientation="vertical" className="h-6" />
 
-        <nav className="flex items-center space-x-4 lg:space-x-6">
+        <nav className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto sm:gap-4">
           <NavLink to="/" aria-label="Início">
             <Home className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">Início</span>
+            <span className="hidden md:inline">Início</span>
           </NavLink>
 
           <NavLink to="/orders" aria-label="Pedidos">
             <UtensilsCrossed className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">Pedidos</span>
+            <span className="hidden md:inline">Pedidos</span>
           </NavLink>
 
           {isAdminOrManager && (
             <>
               <NavLink to="/menu" aria-label="Cardápio">
                 <BookOpen className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Cardápio</span>
+                <span className="hidden md:inline">Cardápio</span>
               </NavLink>
 
               <NavLink to="/opening-hours" aria-label="Horários">
                 <Clock className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Horários</span>
+                <span className="hidden md:inline">Horários</span>
               </NavLink>
 
               <NavLink to="/users" aria-label="Equipe">
                 <UsersIcon className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Equipe</span>
+                <span className="hidden md:inline">Equipe</span>
               </NavLink>
 
               <NavLink to="/coupons" aria-label="Cupons">
                 <Ticket className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">Cupons</span>
+                <span className="hidden md:inline">Cupons</span>
+              </NavLink>
+
+              <NavLink to="/reports" aria-label="Relatórios">
+                <BarChart3 className="h-4 w-4 shrink-0" />
+                <span className="hidden md:inline">Relatórios</span>
               </NavLink>
             </>
           )}
         </nav>
 
-        <div className="ml-auto flex min-w-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <div className="relative">
             <Bell className="h-5 w-5" aria-label="Notificações" />
             {unreadCount > 0 && (

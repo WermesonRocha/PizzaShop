@@ -24,23 +24,47 @@ import {
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Label } from '@/components/ui/label'
 
-export function RevenueChart() {
-  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+interface RevenueChartProps {
+  dateRange?: { from: Date; to: Date }
+  onDateRangeChange?: (range: { from: Date; to: Date } | undefined) => void
+}
+
+export function RevenueChart({
+  dateRange: propDateRange,
+  onDateRangeChange,
+}: RevenueChartProps) {
+  const [internalDateRange, setInternalDateRange] = useState<
+    DateRange | undefined
+  >({
     from: subDays(new Date(), 7),
     to: new Date(),
   })
+  const dateRange = propDateRange ?? internalDateRange
+  const setDateRange = onDateRangeChange
+    ? (range: DateRange | undefined) => {
+        if (range?.from && range?.to) {
+          onDateRangeChange({ from: range.from, to: range.to })
+        }
+      }
+    : setInternalDateRange
   const {
     data: dailyRevenueInPeriod,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['metrics', 'daily-revenue-in-period', dateRange],
+    queryKey: [
+      'metrics',
+      'daily-revenue-in-period',
+      dateRange?.from?.toISOString(),
+      dateRange?.to?.toISOString(),
+    ],
     queryFn: () =>
       getDailyRevenueInPeriod({
         from: dateRange?.from,
         to: dateRange?.to,
       }),
+    enabled: !!dateRange?.from && !!dateRange?.to,
   })
   const chartData = useMemo(() => {
     return dailyRevenueInPeriod?.map((chartItem) => {
@@ -58,10 +82,12 @@ export function RevenueChart() {
           <CardDescription>Receita diária no período</CardDescription>
         </div>
 
-        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
-          <Label className="shrink-0">Período</Label>
-          <DateRangePicker date={dateRange} onDateChange={setDateRange} />
-        </div>
+        {!propDateRange && (
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+            <Label className="shrink-0">Período</Label>
+            <DateRangePicker date={dateRange} onDateChange={setDateRange} />
+          </div>
+        )}
       </CardHeader>
 
       <CardContent>

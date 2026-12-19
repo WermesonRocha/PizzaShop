@@ -28,15 +28,29 @@ const COLORS = [
   colors.rose[500],
 ]
 
-export function PopularProductsChart() {
+interface PopularProductsChartProps {
+  dateRange?: { from: Date; to: Date }
+}
+
+export function PopularProductsChart({ dateRange }: PopularProductsChartProps) {
   const {
     data: popularProducts,
     isLoading,
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['metrics', 'popular-products'],
-    queryFn: getPopularProducts,
+    queryKey: [
+      'metrics',
+      'popular-products',
+      dateRange?.from?.toISOString(),
+      dateRange?.to?.toISOString(),
+    ],
+    queryFn: () =>
+      getPopularProducts({
+        from: dateRange?.from?.toISOString(),
+        to: dateRange?.to?.toISOString(),
+      }),
+    enabled: !dateRange || (!!dateRange.from && !!dateRange.to),
   })
   return (
     <Card className="min-w-0 lg:col-span-3">

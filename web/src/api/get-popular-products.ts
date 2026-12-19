@@ -5,9 +5,13 @@ export type GetPopularProductsResponse = {
   amount: number
 }[]
 
-export async function getPopularProducts() {
+export async function getPopularProducts(params?: {
+  from?: string
+  to?: string
+}) {
   const response = await api.get<GetPopularProductsResponse>(
     'metrics/popular-products',
+    { params },
   )
 
   return response.data

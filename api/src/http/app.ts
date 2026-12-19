@@ -15,6 +15,7 @@ import { getEvaluations } from './routes/get-evaluations'
 import { updateMenu } from './routes/update-menu'
 import { updateProfile } from './routes/update-profile'
 import { authentication } from './authentication'
+import { getReportsSummary } from './routes/get-reports-summary'
 import { getProfile } from './routes/get-profile'
 import { authenticateFromLink } from './routes/authenticate-from-link'
 import { getMenu } from './routes/get-menu'
@@ -75,6 +76,7 @@ export function buildApp() {
     })
     .use(authentication)
     .use(signOut)
+    .use(getReportsSummary)
     .use(getProfile)
     .use(getMenu)
     .use(acceptStaffInvite)

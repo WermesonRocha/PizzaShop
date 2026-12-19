@@ -9,6 +9,7 @@ import { Dashboard } from './pages/app/dashboard/dashboard'
 import { Menu } from './pages/app/menu/menu'
 import { OpeningHours } from './pages/app/opening-hours/opening-hours'
 import { Orders } from './pages/app/orders/orders'
+import { Reports } from './pages/app/reports/reports'
 import { Users } from './pages/app/users/users'
 import { SignIn } from './pages/auth/sign-in'
 import { SignUp } from './pages/auth/sign-up'
@@ -57,6 +58,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleGuard allowed={['admin', 'manager']}>
             <Users />
+          </RoleGuard>
+        ),
+      },
+      {
+        path: '/reports',
+        element: (
+          <RoleGuard allowed={['admin', 'manager']}>
+            <Reports />
           </RoleGuard>
         ),
       },

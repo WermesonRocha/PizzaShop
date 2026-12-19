@@ -33,7 +33,9 @@
   }
 
   .print-receipt,
-  .print-receipt * {
+  .print-receipt *,
+  .print-report,
+  .print-report * {
     visibility: visible;
     position: absolute;
     left: 0;
@@ -48,7 +50,12 @@
     width: 210mm;
   }
 
-  .print-receipt {
+  .print-report {
+    width: 100%;
+  }
+
+  .print-receipt,
+  .print-report {
     color: #000;
     background: #fff;
   }

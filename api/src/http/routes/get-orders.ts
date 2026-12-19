@@ -1,14 +1,14 @@
 import Elysia, { t } from 'elysia'
 import { orders, users } from '@/db/schema'
 import { db } from '@/db/connection'
-import { eq, and, ilike, desc, count, sql } from 'drizzle-orm'
+import { and, count, desc, eq, gte, ilike, lte, sql } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-typebox'
 import { authentication } from '../authentication'
 
 export const getOrders = new Elysia().use(authentication).get(
   '/orders',
   async ({ query, getCurrentUser, set, getRestaurantId }) => {
-    const { pageIndex, orderId, customerName, perPage: queryPerPage, status } = query
+    const { customerName, from, orderId, pageIndex, perPage: queryPerPage, status, to } = query
     const perPage = queryPerPage ?? 10
     const restaurantId = await getRestaurantId()
 
@@ -34,6 +34,8 @@ export const getOrders = new Elysia().use(authentication).get(
           orderId ? ilike(orders.id, `%${orderId}%`) : undefined,
           status ? eq(orders.status, status) : undefined,
           customerName ? ilike(users.name, `%${customerName}%`) : undefined,
+          from ? gte(orders.createdAt, new Date(from)) : undefined,
+          to ? lte(orders.createdAt, new Date(to)) : undefined,
         ),
       )
 
@@ -71,10 +73,12 @@ export const getOrders = new Elysia().use(authentication).get(
   {
     query: t.Object({
       customerName: t.Optional(t.String()),
+      from: t.Optional(t.String({ format: 'date-time' })),
       orderId: t.Optional(t.String()),
       pageIndex: t.Numeric({ minimum: 0 }),
       perPage: t.Optional(t.Numeric({ enum: [10, 20, 50] })),
       status: t.Optional(createSelectSchema(orders).properties.status),
+      to: t.Optional(t.String({ format: 'date-time' })),
     }),
   },
 )
