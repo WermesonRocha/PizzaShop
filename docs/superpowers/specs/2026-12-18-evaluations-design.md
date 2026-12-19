@@ -1,7 +1,7 @@
 # Avaliações com Resposta — Especificação Técnica
 
 - **Data**: 2026-12-18
-- **Status**: Proposto (aguardando aprovação antes da implementação)
+- **Status**: Executado (2026-12-19; commits 7c43f21..1b353c8; API 117 testes, Web 36 testes)
 - **Escopo**: Web (`web/`) + API (`api/`) — gestão de avaliações no painel do parceiro
 - **Prioridade**: Média (item 9 do roadmap)
 
