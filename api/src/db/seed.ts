@@ -2,6 +2,7 @@
 
 import {
   authLinks,
+  deliveryLocations,
   evaluations,
   orders,
   products,
@@ -19,6 +20,7 @@ import { createId } from '@paralleldrive/cuid2'
  * Reset database
  */
 await db.delete(orderItems)
+await db.delete(deliveryLocations)
 await db.delete(orders)
 await db.delete(evaluations)
 await db.delete(products)
@@ -69,6 +71,20 @@ const [manager] = await db
 console.log(chalk.yellow('✔ Created manager'))
 
 /**
+ * Create delivery person
+ */
+const [deliveryPerson] = await db
+  .insert(users)
+  .values({
+    name: faker.person.fullName(),
+    email: 'entregador@pizzashop.dev',
+    role: 'delivery',
+  })
+  .returning()
+
+console.log(chalk.yellow('✔ Created delivery person'))
+
+/**
  * Create restaurant
  */
 const [restaurant] = await db
@@ -79,6 +95,7 @@ const [restaurant] = await db
     managerId: manager.id,
     schedulingEnabled: true,
     schedulingCapacityPerWindow: 3,
+    trackingEnabled: true,
   })
   .returning()
 
@@ -339,8 +356,81 @@ for (const config of scheduledOrdersConfig) {
   })
 }
 
+/**
+ * Create a delivering order with delivery tracking fixtures
+ */
+const trackingOrderId = createId()
+const trackingOrderProducts = faker.helpers.arrayElements(availableProducts, {
+  min: 1,
+  max: 3,
+})
+
+let trackingOrderTotalInCents = 0
+
+trackingOrderProducts.forEach((orderProduct) => {
+  const quantity = faker.number.int({
+    min: 1,
+    max: 3,
+  })
+
+  trackingOrderTotalInCents += orderProduct.priceInCents * quantity
+
+  orderItemsToPush.push({
+    orderId: trackingOrderId,
+    productId: orderProduct.id,
+    priceInCents: orderProduct.priceInCents,
+    quantity,
+  })
+})
+
+ordersToInsert.push({
+  id: trackingOrderId,
+  customerId: customer3.id,
+  restaurantId: restaurant.id,
+  status: 'delivering',
+  totalInCents: trackingOrderTotalInCents,
+  deliveryAddress: 'Av. Paulista, 1578 - Bela Vista, São Paulo - SP, 01310-200',
+  deliveryLatitude: -23.561684,
+  deliveryLongitude: -46.655981,
+  assignedDeliveryPersonId: deliveryPerson.id,
+  createdAt: new Date(Date.now() - 25 * 60 * 1000),
+})
+
 await db.insert(orders).values(ordersToInsert)
 await db.insert(orderItems).values(orderItemsToPush)
+
+const trackingRecordedAt = Date.now()
+
+await db.insert(deliveryLocations).values([
+  {
+    orderId: trackingOrderId,
+    latitude: -23.55052,
+    longitude: -46.633308,
+    accuracy: 12,
+    recordedAt: new Date(trackingRecordedAt - 20 * 60 * 1000),
+  },
+  {
+    orderId: trackingOrderId,
+    latitude: -23.5534,
+    longitude: -46.6402,
+    accuracy: 10,
+    recordedAt: new Date(trackingRecordedAt - 15 * 60 * 1000),
+  },
+  {
+    orderId: trackingOrderId,
+    latitude: -23.5571,
+    longitude: -46.6487,
+    accuracy: 8,
+    recordedAt: new Date(trackingRecordedAt - 10 * 60 * 1000),
+  },
+  {
+    orderId: trackingOrderId,
+    latitude: -23.5609,
+    longitude: -46.6549,
+    accuracy: 6,
+    recordedAt: new Date(trackingRecordedAt - 5 * 60 * 1000),
+  },
+])
 
 console.log(chalk.yellow('✔ Created orders'))
 
