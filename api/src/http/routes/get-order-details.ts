@@ -3,10 +3,11 @@ import { authentication } from '../authentication'
 import { db } from '@/db/connection'
 import { UnauthorizedError } from './errors/unauthorized-error'
 import { NotAManagerError } from './errors/not-a-manager-error'
+import { formatWithOffset } from './get-scheduling-availability'
 
 export const getOrderDetails = new Elysia().use(authentication).get(
   '/orders/:id',
-  async ({ getCurrentUser, params, getRestaurantId }) => {
+  async ({ params, getRestaurantId }) => {
     const { id: orderId } = params
     const restaurantId = await getRestaurantId()
 
@@ -18,6 +19,7 @@ export const getOrderDetails = new Elysia().use(authentication).get(
       columns: {
         id: true,
         createdAt: true,
+        scheduledAt: true,
         status: true,
         totalInCents: true,
       },
@@ -56,7 +58,12 @@ export const getOrderDetails = new Elysia().use(authentication).get(
       throw new UnauthorizedError()
     }
 
-    return order
+    return {
+      ...order,
+      scheduledAt: order.scheduledAt
+        ? formatWithOffset(order.scheduledAt)
+        : null,
+    }
   },
   {
     params: t.Object({
