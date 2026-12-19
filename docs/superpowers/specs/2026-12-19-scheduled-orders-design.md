@@ -1,7 +1,7 @@
 # Agendamento de Pedidos — Especificação Técnica
 
 - **Data**: 2026-12-19
-- **Status**: Proposto (aguardando aprovação antes da implementação)
+- **Status**: Executado (2026-12-19; commits da67e89..a0eaa14; API 186 testes, Web 44 testes)
 - **Escopo**: API (`api/`) + painel do parceiro (`web/`) — agendamento de pedidos pelo cliente, com capacidade por janela e configuração por restaurante
 - **Prioridade**: Média (item 10 do roadmap)
 
@@ -207,7 +207,7 @@ O aplicativo do cliente (checkout, histórico e cancelamento) não faz parte des
 - **Fechamento manual após agendamento**: pedidos agendados já criados permanecem `pending`; disponibilidade fica vazia; parceiro pode cancelá-los. Não há cancelamento automático.
 - **Desativar agendamento**: pedidos agendados já criados permanecem `pending`, visíveis e canceláveis pelo parceiro; apenas novas criações/agendamentos são bloqueados.
 - **Aprovação antes do horário**: o parceiro pode aprovar a qualquer momento; `dispatch`/`deliver` de pedido agendado antes de `scheduledAt` é bloqueado com `SCHEDULED_NOT_DUE` (400). Auto-print on approve é suprimido para pedidos agendados (impressão manual).
-- **Compatibilidade**: `scheduledAt` nullable preserva pedidos existentes e fluxo imediato.
+- **Compatibilidade de fuso no fluxo imediato**: o caminho de pedido imediato mantém a validação de horário com `Date` local do servidor (`now.getDay/getHours`) por compatibilidade/regressão; apenas o fluxo agendado e a disponibilidade usam o helper canônico de `TZ`. Desvio documentado; pode ser alinhado em versão futura.
 - **Métricas**: relatórios continuam usando `createdAt` (momento da criação), incluindo pedidos agendados; estado cancelado pode alterar totais conforme consultas existentes.
 
 ## 7. Critérios de aceite

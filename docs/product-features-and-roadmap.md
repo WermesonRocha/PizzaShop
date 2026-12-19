@@ -84,7 +84,7 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 7. Cupons e promoções.
 8. Relatórios exportáveis.
 9. Avaliações com resposta. ✅ Executado (spec/plano + implementação: migration 0009, GET/PATCH/POST, página /evaluations, testes API/Web, validação visual).
-10. Agendamento de pedidos.
+10. Agendamento de pedidos. ✅ Executado (spec/plano + implementação: migration 0010, disponibilidade, criação agendada com capacidade, cancelamento cliente, settings, lista/filtros, testes API/Web, validação visual). ✅ Executado (spec/plano + implementação: migration 0010, disponibilidade, criação agendada com capacidade, cancelamento cliente, settings, lista/filtros, testes API/Web, validação visual).
 11. Tracking de entrega.
 12. Notificações push/e-mail.
 
@@ -120,3 +120,8 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 
 - Executado: migration 0009 (enum `evaluation_status`, colunas `response`, `responded_at`, `status`, `featured`, `updated_at`, CHECK `status='published' OR featured=false`); endpoints `GET /evaluations` (meta global + filtro), `PATCH /evaluations/:id` (resposta/moderação/destaque transacional) e `POST /evaluations` (trim + limite 1000); página `/evaluations` com resumo, filtro, paginação, dialog de resposta e ações; testes API (117) e Web (36); validação visual Playwright em 5 resoluções × dark/light sem overflow nem erros de console.
 - Pendências menores registradas no ledger SDD: clamp de página muito alta no front, corrida de fechamento do dialog durante mutation, testes de erro de ações, centralização de parsing de JSON malformado, `data-testid` para reduzir fragilidade dos testes, squash dos commits de Task 3.
+
+## 9. Acompanhamento (item 10 — Agendamento de pedidos)
+
+- Executado: migration 0010 (`scheduledAt`, `schedulingEnabled`, `schedulingCapacityPerWindow`, índice e CHECK); endpoint público de disponibilidade; criação agendada com validação, lock de capacidade e rollback; cancelamento pelo cliente para pedidos agendados `pending`; settings `PATCH /managed-restaurant/scheduling`; `GET /orders` com `scheduledAt`, filtros e ordenação; painel com badge, filtro e agrupamento visual; testes API (186) e Web (44); validação visual Playwright em 5 resoluções × dark/light sem overflow nem erros.
+- Pendências menores: alinhamento do fluxo imediato ao helper de timezone (desvio documentado); auto-print suprimido para pedidos agendados; `dispatch`/`deliver` bloqueados antes de `scheduledAt` com `SCHEDULED_NOT_DUE`; CSV/receipt/toast com `scheduledAt`; agrupamento visual apenas na página atual.
