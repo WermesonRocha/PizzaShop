@@ -85,7 +85,7 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 8. Relatórios exportáveis.
 9. Avaliações com resposta. ✅ Executado (spec/plano + implementação: migration 0009, GET/PATCH/POST, página /evaluations, testes API/Web, validação visual).
 10. Agendamento de pedidos. ✅ Executado (spec/plano + implementação: migration 0010, disponibilidade, criação agendada com capacidade, cancelamento cliente, settings, lista/filtros, testes API/Web, validação visual).
-11. Tracking de entrega.
+11. Tracking de entrega. ✅ Executado (spec/plano + implementação: migration 0011, endpoints location/tracking/settings, geocoding best-effort, mapa Leaflet, testes API/Web, validação visual).
 12. Notificações push/e-mail.
 
 ### Prioridade baixa / estratégicas
@@ -125,3 +125,7 @@ Antes de desenvolver cada item, criar spec (`docs/superpowers/specs/`) e plano (
 
 - Executado: migration 0010 (`scheduledAt`, `schedulingEnabled`, `schedulingCapacityPerWindow`, índice e CHECK); endpoint público de disponibilidade; criação agendada com validação, lock de capacidade e rollback; cancelamento pelo cliente para pedidos agendados `pending`; settings `PATCH /managed-restaurant/scheduling`; `GET /orders` com `scheduledAt`, filtros e ordenação; painel com badge, filtro e agrupamento visual; testes API (186) e Web (44); validação visual Playwright em 5 resoluções × dark/light sem overflow nem erros.
 - Pendências menores: alinhamento do fluxo imediato ao helper de timezone (desvio documentado); auto-print suprimido para pedidos agendados; `dispatch`/`deliver` bloqueados antes de `scheduledAt` com `SCHEDULED_NOT_DUE`; CSV/receipt/toast com `scheduledAt`; agrupamento visual apenas na página atual.
+
+## 10. Acompanhamento (item 11 — Tracking de entrega)
+
+- Executado: migration 0011 (`deliveryAddress`, `deliveryLatitude`, `deliveryLongitude`, `assignedDeliveryPersonId` em orders; `trackingEnabled` em restaurants; tabela `delivery_locations` com índice; limpeza de pontos ao finalizar/cancelar); endpoints `POST /orders/:id/location` (papel delivery/admin/manager, rate limit, broadcast SSE `order.location`), `GET /orders/:id/tracking` (coordenadas, trajetória, ETA por rota/Haversine, retry de geocoding), `PATCH /managed-restaurant/tracking`; geocoding best-effort (Nominatim) com cache no create order; painel com botão “Rastrear”, dialog Leaflet (marcadores, polyline, ETA, SSE), estados vazio/erro/desativado; toggle no perfil; testes API (221) e Web (48); validação visual Playwright em 5 resoluções × dark/light sem overflow nem erros de console. Correção de idle timeout SSE (heartbeat 5s) para evitar quedas de conexão.

@@ -1,7 +1,7 @@
 # Rastreamento de Entrega — Especificação Técnica
 
 - **Data**: 2026-12-19
-- **Status**: Proposto (aguardando aprovação antes da implementação)
+- **Status**: Executado
 - **Escopo**: API (`api/`) + painel do parceiro (`web/`) — rastreamento de pedidos em entrega
 - **Prioridade**: Média (item 11 do roadmap)
 
