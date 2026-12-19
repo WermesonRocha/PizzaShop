@@ -38,11 +38,22 @@ Permitir ao parceiro visualizar e exportar relatórios de faturamento, pedidos e
 - `GET /orders` aceita `from`/`to` (ISO) além de filtros existentes; paginação mantida para UI, exportação busca todas as páginas.
 - `GET /metrics/popular-products` aceita `from`/`to` opcionais.
 
+### R1.1 — Segurança de entrada (API)
+- Todos os query params validados com Elysia `t` + Zod: `from`/`to` como ISO date-time; `pageIndex`/`perPage` numéricos; strings (`customerName`, `orderId`, `status`) com limites de tamanho e regex seguro.
+- Usar apenas queries parametrizadas (Drizzle); nunca concatenar SQL.
+- Rejeitar ranges inválidos (`from > to`) com 400; limitar período máximo (ex.: 31 dias) para evitar abuso.
+- Mensagens de erro sem vazar detalhes internos.
+
 ### R2 — UI
-- Date range picker (máx. 7 dias).
+- Date range picker (máx. 7 dias, alinhado ao endpoint diário).
 - Cards de resumo: receita total, pedidos, ticket médio (fallback 0 se sem pedidos), cancelamentos.
 - Gráficos (receita diária, top produtos) reutilizando componentes refatorados para aceitar `dateRange`.
 - Botões "Exportar CSV" e "Imprimir/PDF".
+
+### R2.1 — Segurança de entrada (Web)
+- Validar/sanitizar inputs antes de enviar (Zod): datas ISO, strings com limite, enums de status.
+- Escapar campos CSV (aspas, vírgulas, quebras) e prefixar `=` para evitar CSV injection.
+- Renderização via React (sem `dangerouslySetInnerHTML`); sanitizar nomes de arquivo.
 
 ### R3 — Exportação
 - CSV: pedidos do período, colunas definidas, BRL, escape, filename com período.
@@ -55,8 +66,8 @@ Permitir ao parceiro visualizar e exportar relatórios de faturamento, pedidos e
 
 ## 5. Abordagem
 
-1. API: summary endpoint + filtros from/to em orders e popular-products.
-2. Web: clients atualizados + página `/reports`.
+1. API: summary endpoint + filtros from/to em orders e popular-products (com validação).
+2. Web: clients atualizados + página `/reports` (com validação de inputs).
 3. Refatorar charts para aceitar `dateRange` prop.
 4. Print CSS `.print-report`.
 5. Testes + screenshots.
