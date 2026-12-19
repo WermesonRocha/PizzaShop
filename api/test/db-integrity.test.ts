@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { db } from '@/db/connection'
-import { evaluations } from '@/db/schema'
+import { evaluations, orders } from '@/db/schema'
 import { resetDatabase, createUser, createRestaurant } from './helpers/db'
 
 describe('integridade do banco', () => {
@@ -214,6 +214,187 @@ describe('integridade do banco', () => {
         VALUES ('hidden-not-featured', ${restaurant.id}, 5, 'hidden', false)
       `),
     ).resolves.toBeDefined()
+  })
+
+  it('colunas de agendamento têm tipos, nulabilidade e defaults esperados', async () => {
+    const rows = await db.execute<{
+      table_name: string
+      column_name: string
+      data_type: string
+      is_nullable: string
+      column_default: string | null
+    }>(sql`
+      SELECT table_name, column_name, data_type, is_nullable, column_default
+      FROM information_schema.columns
+      WHERE (table_name = 'orders' AND column_name = 'scheduled_at')
+        OR (
+          table_name = 'restaurants'
+          AND column_name IN (
+            'scheduling_enabled',
+            'scheduling_capacity_per_window'
+          )
+        )
+    `)
+
+    const byTableAndName = Object.fromEntries(
+      rows.map((row) => [`${row.table_name}.${row.column_name}`, row]),
+    )
+
+    const scheduledAt = byTableAndName['orders.scheduled_at']
+    expect(scheduledAt.data_type).toBe('timestamp with time zone')
+    expect(scheduledAt.is_nullable).toBe('YES')
+    expect(scheduledAt.column_default).toBeNull()
+
+    const schedulingEnabled = byTableAndName['restaurants.scheduling_enabled']
+    expect(schedulingEnabled.data_type).toBe('boolean')
+    expect(schedulingEnabled.is_nullable).toBe('NO')
+    expect(schedulingEnabled.column_default).toBe('false')
+
+    const capacity =
+      byTableAndName['restaurants.scheduling_capacity_per_window']
+    expect(capacity.data_type).toBe('integer')
+    expect(capacity.is_nullable).toBe('NO')
+    expect(capacity.column_default).toBe('5')
+  })
+
+  it('índice orders_restaurant_id_scheduled_at_idx cobre (restaurant_id, scheduled_at)', async () => {
+    const rows = await db.execute<{
+      indexname: string
+      indexdef: string
+    }>(sql`
+      SELECT indexname, indexdef
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND tablename = 'orders'
+        AND indexname = 'orders_restaurant_id_scheduled_at_idx'
+    `)
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0].indexdef).toMatch(
+      /ON public\.orders USING btree \(restaurant_id, scheduled_at\)$/,
+    )
+  })
+
+  it('CHECK de capacidade rejeita 0 e 101 e aceita 1, 5 e 100', async () => {
+    const manager = await createUser({
+      name: 'M5',
+      email: 'm5@example.com',
+      role: 'manager',
+    })
+    const restaurant = await createRestaurant(manager.id)
+
+    expect(restaurant.schedulingEnabled).toBe(false)
+    expect(restaurant.schedulingCapacityPerWindow).toBe(5)
+
+    await expect(
+      db.execute(sql`
+        UPDATE restaurants
+        SET scheduling_capacity_per_window = 0
+        WHERE id = ${restaurant.id}
+      `),
+    ).rejects.toThrow(/restaurants_scheduling_capacity_per_window_check/)
+
+    await expect(
+      db.execute(sql`
+        UPDATE restaurants
+        SET scheduling_capacity_per_window = 101
+        WHERE id = ${restaurant.id}
+      `),
+    ).rejects.toThrow(/restaurants_scheduling_capacity_per_window_check/)
+
+    for (const capacity of [1, 5, 100]) {
+      await expect(
+        db.execute(sql`
+          UPDATE restaurants
+          SET scheduling_capacity_per_window = ${capacity}
+          WHERE id = ${restaurant.id}
+        `),
+      ).resolves.toBeDefined()
+    }
+  })
+
+  it('pedido novo recebe scheduledAt nulo e restaurante novo recebe defaults de agendamento', async () => {
+    const customer = await createUser({
+      name: 'C5',
+      email: 'c5@example.com',
+      role: 'customer',
+    })
+    const manager = await createUser({
+      name: 'M6',
+      email: 'm6@example.com',
+      role: 'manager',
+    })
+    const restaurant = await createRestaurant(manager.id)
+
+    expect(restaurant.schedulingEnabled).toBe(false)
+    expect(restaurant.schedulingCapacityPerWindow).toBe(5)
+
+    const [order] = await db
+      .insert(orders)
+      .values({
+        customerId: customer.id,
+        restaurantId: restaurant.id,
+        totalInCents: 1000,
+      })
+      .returning()
+
+    expect(order.scheduledAt).toBeNull()
+  })
+
+  it('linhas existentes recebem scheduledAt nulo e defaults de agendamento na migration 0010', async () => {
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        CREATE TEMP TABLE restaurants_migration_check (
+          id text PRIMARY KEY,
+          name text NOT NULL
+        ) ON COMMIT DROP
+      `)
+      await tx.execute(sql`
+        CREATE TEMP TABLE orders_migration_check (
+          id text PRIMARY KEY,
+          total_in_cents integer NOT NULL
+        ) ON COMMIT DROP
+      `)
+      await tx.execute(sql`
+        INSERT INTO restaurants_migration_check (id, name)
+        VALUES ('legacy-restaurant', 'Legacy')
+      `)
+      await tx.execute(sql`
+        INSERT INTO orders_migration_check (id, total_in_cents)
+        VALUES ('legacy-order', 1500)
+      `)
+      await tx.execute(sql`
+        ALTER TABLE restaurants_migration_check
+          ADD COLUMN scheduling_enabled boolean DEFAULT false NOT NULL,
+          ADD COLUMN scheduling_capacity_per_window integer DEFAULT 5 NOT NULL
+      `)
+      await tx.execute(sql`
+        ALTER TABLE orders_migration_check
+          ADD COLUMN scheduled_at timestamp with time zone
+      `)
+
+      const restaurantsRows = await tx.execute<{
+        scheduling_enabled: boolean
+        scheduling_capacity_per_window: number
+      }>(sql`
+        SELECT scheduling_enabled, scheduling_capacity_per_window
+        FROM restaurants_migration_check
+        WHERE id = 'legacy-restaurant'
+      `)
+      const ordersRows = await tx.execute<{
+        scheduled_at: Date | string | null
+      }>(sql`
+        SELECT scheduled_at
+        FROM orders_migration_check
+        WHERE id = 'legacy-order'
+      `)
+
+      expect(restaurantsRows).toHaveLength(1)
+      expect(restaurantsRows[0].scheduling_enabled).toBe(false)
+      expect(restaurantsRows[0].scheduling_capacity_per_window).toBe(5)
+      expect(ordersRows).toHaveLength(1)
+      expect(ordersRows[0].scheduled_at).toBeNull()
+    })
   })
 
   it('rejeita inserir pedido com status approved via SQL', async () => {
