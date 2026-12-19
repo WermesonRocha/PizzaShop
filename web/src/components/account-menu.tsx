@@ -49,7 +49,7 @@ export function AccountMenu() {
             {isLoadingManagerRestaurant ? (
               <Skeleton className="h-4 w-40 max-w-[40vw]" />
             ) : (
-              <span className="max-w-[40vw] truncate">
+              <span className="max-w-[80px] truncate sm:max-w-[40vw]">
                 {managedRestaurant?.name}
               </span>
             )}
