@@ -30,6 +30,7 @@ export const restaurants = pgTable(
     schedulingCapacityPerWindow: integer('scheduling_capacity_per_window')
       .notNull()
       .default(5),
+    trackingEnabled: boolean('tracking_enabled').notNull().default(false),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at').defaultNow(),
   },

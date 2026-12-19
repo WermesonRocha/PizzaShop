@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { db } from '@/db/connection'
-import { evaluations, orders } from '@/db/schema'
+import { deliveryLocations, evaluations, orders } from '@/db/schema'
 import { resetDatabase, createUser, createRestaurant } from './helpers/db'
 
 describe('integridade do banco', () => {
@@ -394,6 +394,269 @@ describe('integridade do banco', () => {
       expect(restaurantsRows[0].scheduling_capacity_per_window).toBe(5)
       expect(ordersRows).toHaveLength(1)
       expect(ordersRows[0].scheduled_at).toBeNull()
+    })
+  })
+
+  it('colunas de rastreamento têm tipos, nulabilidade e defaults esperados', async () => {
+    const rows = await db.execute<{
+      table_name: string
+      column_name: string
+      data_type: string
+      is_nullable: string
+      column_default: string | null
+    }>(sql`
+      SELECT table_name, column_name, data_type, is_nullable, column_default
+      FROM information_schema.columns
+      WHERE (
+        table_name = 'orders'
+        AND column_name IN (
+          'delivery_address',
+          'delivery_latitude',
+          'delivery_longitude',
+          'assigned_delivery_person_id'
+        )
+      )
+        OR (
+          table_name = 'restaurants'
+          AND column_name = 'tracking_enabled'
+        )
+        OR table_name = 'delivery_locations'
+    `)
+
+    const byTableAndName = Object.fromEntries(
+      rows.map((row) => [`${row.table_name}.${row.column_name}`, row]),
+    )
+
+    const deliveryAddress = byTableAndName['orders.delivery_address']
+    expect(deliveryAddress.data_type).toBe('text')
+    expect(deliveryAddress.is_nullable).toBe('YES')
+    expect(deliveryAddress.column_default).toBeNull()
+
+    const deliveryLatitude = byTableAndName['orders.delivery_latitude']
+    expect(deliveryLatitude.data_type).toBe('double precision')
+    expect(deliveryLatitude.is_nullable).toBe('YES')
+    expect(deliveryLatitude.column_default).toBeNull()
+
+    const deliveryLongitude = byTableAndName['orders.delivery_longitude']
+    expect(deliveryLongitude.data_type).toBe('double precision')
+    expect(deliveryLongitude.is_nullable).toBe('YES')
+    expect(deliveryLongitude.column_default).toBeNull()
+
+    const assigned = byTableAndName['orders.assigned_delivery_person_id']
+    expect(assigned.data_type).toBe('text')
+    expect(assigned.is_nullable).toBe('YES')
+    expect(assigned.column_default).toBeNull()
+
+    const trackingEnabled = byTableAndName['restaurants.tracking_enabled']
+    expect(trackingEnabled.data_type).toBe('boolean')
+    expect(trackingEnabled.is_nullable).toBe('NO')
+    expect(trackingEnabled.column_default).toBe('false')
+
+    expect(byTableAndName['delivery_locations.id'].is_nullable).toBe('NO')
+    expect(byTableAndName['delivery_locations.order_id'].data_type).toBe('text')
+    expect(byTableAndName['delivery_locations.order_id'].is_nullable).toBe('NO')
+    expect(byTableAndName['delivery_locations.latitude'].data_type).toBe(
+      'double precision',
+    )
+    expect(byTableAndName['delivery_locations.latitude'].is_nullable).toBe('NO')
+    expect(byTableAndName['delivery_locations.longitude'].data_type).toBe(
+      'double precision',
+    )
+    expect(byTableAndName['delivery_locations.longitude'].is_nullable).toBe(
+      'NO',
+    )
+    expect(byTableAndName['delivery_locations.accuracy'].data_type).toBe(
+      'double precision',
+    )
+    expect(byTableAndName['delivery_locations.accuracy'].is_nullable).toBe(
+      'YES',
+    )
+    expect(
+      byTableAndName['delivery_locations.accuracy'].column_default,
+    ).toBeNull()
+    expect(byTableAndName['delivery_locations.recorded_at'].data_type).toBe(
+      'timestamp with time zone',
+    )
+    expect(byTableAndName['delivery_locations.recorded_at'].is_nullable).toBe(
+      'NO',
+    )
+    expect(
+      byTableAndName['delivery_locations.recorded_at'].column_default,
+    ).toBe('now()')
+  })
+
+  it('FKs de rastreamento apontam para as tabelas e ações esperadas', async () => {
+    const rows = await db.execute<{
+      constraint_name: string
+      target_table: string
+      delete_rule: string
+    }>(sql`
+      SELECT
+        tc.constraint_name,
+        ccu.table_name AS target_table,
+        rc.delete_rule
+      FROM information_schema.table_constraints tc
+      JOIN information_schema.constraint_column_usage ccu
+        ON ccu.constraint_name = tc.constraint_name
+      JOIN information_schema.referential_constraints rc
+        ON rc.constraint_name = tc.constraint_name
+      WHERE tc.constraint_type = 'FOREIGN KEY'
+        AND tc.constraint_name IN (
+          'orders_assigned_delivery_person_id_users_id_fk',
+          'delivery_locations_order_id_orders_id_fk'
+        )
+    `)
+
+    const byName = Object.fromEntries(
+      rows.map((row) => [row.constraint_name, row]),
+    )
+
+    expect(byName.orders_assigned_delivery_person_id_users_id_fk).toMatchObject(
+      {
+        target_table: 'users',
+        delete_rule: 'SET NULL',
+      },
+    )
+    expect(byName.delivery_locations_order_id_orders_id_fk).toMatchObject({
+      target_table: 'orders',
+      delete_rule: 'CASCADE',
+    })
+  })
+
+  it('índice delivery_locations_order_id_recorded_at_idx cobre (order_id, recorded_at)', async () => {
+    const rows = await db.execute<{
+      indexname: string
+      indexdef: string
+    }>(sql`
+      SELECT indexname, indexdef
+      FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND tablename = 'delivery_locations'
+        AND indexname = 'delivery_locations_order_id_recorded_at_idx'
+    `)
+
+    expect(rows).toHaveLength(1)
+    expect(rows[0].indexdef).toMatch(
+      /ON public\.delivery_locations USING btree \(order_id, recorded_at\)$/,
+    )
+  })
+
+  it('defaults de rastreamento e cascata de delivery_locations funcionam', async () => {
+    const customer = await createUser({
+      name: 'C6',
+      email: 'c6@example.com',
+      role: 'customer',
+    })
+    const manager = await createUser({
+      name: 'M7',
+      email: 'm7@example.com',
+      role: 'manager',
+    })
+    const restaurant = await createRestaurant(manager.id)
+
+    expect(restaurant.trackingEnabled).toBe(false)
+
+    const [order] = await db
+      .insert(orders)
+      .values({
+        customerId: customer.id,
+        restaurantId: restaurant.id,
+        totalInCents: 1000,
+      })
+      .returning()
+
+    expect(order.deliveryAddress).toBeNull()
+    expect(order.deliveryLatitude).toBeNull()
+    expect(order.deliveryLongitude).toBeNull()
+    expect(order.assignedDeliveryPersonId).toBeNull()
+
+    const [location] = await db
+      .insert(deliveryLocations)
+      .values({
+        orderId: order.id,
+        latitude: -23.5505,
+        longitude: -46.6333,
+      })
+      .returning()
+
+    expect(location.id).toBeTruthy()
+    expect(location.orderId).toBe(order.id)
+    expect(location.latitude).toBe(-23.5505)
+    expect(location.longitude).toBe(-46.6333)
+    expect(location.accuracy).toBeNull()
+    expect(location.recordedAt).toBeInstanceOf(Date)
+
+    await db.execute(sql`DELETE FROM orders WHERE id = ${order.id}`)
+
+    const remaining = await db.execute<{ id: string }>(sql`
+      SELECT id FROM delivery_locations WHERE id = ${location.id}
+    `)
+    expect(remaining).toHaveLength(0)
+  })
+
+  it('linhas existentes recebem defaults de rastreamento na migration 0011', async () => {
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`
+        CREATE TEMP TABLE restaurants_tracking_check (
+          id text PRIMARY KEY,
+          name text NOT NULL
+        ) ON COMMIT DROP
+      `)
+      await tx.execute(sql`
+        CREATE TEMP TABLE orders_tracking_check (
+          id text PRIMARY KEY,
+          total_in_cents integer NOT NULL
+        ) ON COMMIT DROP
+      `)
+      await tx.execute(sql`
+        INSERT INTO restaurants_tracking_check (id, name)
+        VALUES ('legacy-restaurant', 'Legacy')
+      `)
+      await tx.execute(sql`
+        INSERT INTO orders_tracking_check (id, total_in_cents)
+        VALUES ('legacy-order', 1500)
+      `)
+      await tx.execute(sql`
+        ALTER TABLE restaurants_tracking_check
+          ADD COLUMN tracking_enabled boolean DEFAULT false NOT NULL
+      `)
+      await tx.execute(sql`
+        ALTER TABLE orders_tracking_check
+          ADD COLUMN delivery_address text,
+          ADD COLUMN delivery_latitude double precision,
+          ADD COLUMN delivery_longitude double precision,
+          ADD COLUMN assigned_delivery_person_id text
+      `)
+
+      const restaurantsRows = await tx.execute<{
+        tracking_enabled: boolean
+      }>(sql`
+        SELECT tracking_enabled
+        FROM restaurants_tracking_check
+        WHERE id = 'legacy-restaurant'
+      `)
+      const ordersRows = await tx.execute<{
+        delivery_address: string | null
+        delivery_latitude: number | null
+        delivery_longitude: number | null
+        assigned_delivery_person_id: string | null
+      }>(sql`
+        SELECT
+          delivery_address,
+          delivery_latitude,
+          delivery_longitude,
+          assigned_delivery_person_id
+        FROM orders_tracking_check
+        WHERE id = 'legacy-order'
+      `)
+
+      expect(restaurantsRows).toHaveLength(1)
+      expect(restaurantsRows[0].tracking_enabled).toBe(false)
+      expect(ordersRows).toHaveLength(1)
+      expect(ordersRows[0].delivery_address).toBeNull()
+      expect(ordersRows[0].delivery_latitude).toBeNull()
+      expect(ordersRows[0].delivery_longitude).toBeNull()
+      expect(ordersRows[0].assigned_delivery_person_id).toBeNull()
     })
   })
 
