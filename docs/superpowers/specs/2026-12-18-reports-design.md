@@ -1,7 +1,7 @@
 # Relatórios Exportáveis — Especificação Técnica
 
 - **Data**: 2026-12-18
-- **Status**: Proposto (aguardando aprovação antes da implementação)
+- **Status**: Executado (2026-12-18)
 - **Escopo**: Web (`web/`) + API (`api/`) — relatórios no painel do parceiro
 - **Prioridade**: Média (item 8 do roadmap)
 
