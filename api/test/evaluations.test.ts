@@ -689,6 +689,125 @@ describe('POST /evaluations', () => {
     expect(res.status).toBe(404)
     expect(await res.json()).toMatchObject({ code: 'NOT_FOUND' })
   })
+
+  async function setupPostContext() {
+    const { restaurant } = await setupRestaurant()
+    const customer = await createCustomer('Cliente')
+    const cookie = await loginAs(app, customer.id)
+
+    return { restaurant, customer, cookie }
+  }
+
+  function postEvaluation(
+    cookie: string | null,
+    body: Record<string, unknown>,
+  ): Promise<Response> {
+    return app.handle(
+      new Request('http://localhost/evaluations', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          ...(cookie ? { cookie } : {}),
+        },
+        body: JSON.stringify(body),
+      }),
+    )
+  }
+
+  it('trims the comment before saving', async () => {
+    const { restaurant, customer, cookie } = await setupPostContext()
+
+    const response = await postEvaluation(cookie, {
+      restaurantId: restaurant.id,
+      rate: 5,
+      comment: '  ótimo  ',
+    })
+
+    expect(response.status).toBe(201)
+
+    const rows = await db.select().from(evaluations)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      restaurantId: restaurant.id,
+      customerId: customer.id,
+      rate: 5,
+      comment: 'ótimo',
+    })
+  })
+
+  for (const comment of ['', '   ']) {
+    it(`normalizes empty comment ${JSON.stringify(comment)} to null`, async () => {
+      const { restaurant, cookie } = await setupPostContext()
+
+      const response = await postEvaluation(cookie, {
+        restaurantId: restaurant.id,
+        rate: 4,
+        comment,
+      })
+
+      expect(response.status).toBe(201)
+
+      const [row] = await db.select().from(evaluations)
+      expect(row).toMatchObject({ rate: 4, comment: null })
+    })
+  }
+
+  it('accepts comments up to 1000 characters after trim', async () => {
+    for (const comment of ['a'.repeat(1000), `  ${'a'.repeat(1000)}  `]) {
+      await resetDatabase()
+      const { restaurant, cookie } = await setupPostContext()
+
+      const response = await postEvaluation(cookie, {
+        restaurantId: restaurant.id,
+        rate: 5,
+        comment,
+      })
+
+      expect(response.status).toBe(201)
+
+      const [row] = await db.select().from(evaluations)
+      expect(row.comment).toBe('a'.repeat(1000))
+    }
+  })
+
+  it('rejects comments longer than 1000 characters after trim with 400', async () => {
+    for (const comment of ['a'.repeat(1001), `  ${'a'.repeat(1001)}  `]) {
+      await resetDatabase()
+      const { restaurant, cookie } = await setupPostContext()
+
+      const response = await postEvaluation(cookie, {
+        restaurantId: restaurant.id,
+        rate: 5,
+        comment,
+      })
+
+      expect(response.status).toBe(400)
+      const body = (await response.json()) as { code: string; message: string }
+      expect(body).toMatchObject({ code: 'BAD_REQUEST' })
+      expect(typeof body.message).toBe('string')
+
+      const rows = await db.select().from(evaluations)
+      expect(rows).toHaveLength(0)
+    }
+  })
+
+  it('returns 422 VALIDATION for non-string or null comment', async () => {
+    const { restaurant, cookie } = await setupPostContext()
+
+    for (const comment of [123, true, {}, null]) {
+      const response = await postEvaluation(cookie, {
+        restaurantId: restaurant.id,
+        rate: 5,
+        comment,
+      })
+
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ code: 'VALIDATION' })
+    }
+
+    const rows = await db.select().from(evaluations)
+    expect(rows).toHaveLength(0)
+  })
 })
 
 function patchEvaluation(
