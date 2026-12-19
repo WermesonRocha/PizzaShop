@@ -9,6 +9,7 @@ import {
   GetManagedRestaurantResponse,
 } from '@/api/get-managed-restaurant'
 import { updateProfile } from '@/api/update-profile'
+import { updateSchedulingSettings } from '@/api/update-scheduling-settings'
 
 import { Button } from './ui/button'
 import {
@@ -27,6 +28,8 @@ const storeProfileSchema = z.object({
   name: z.string().min(1),
   description: z.string().nullable(),
   autoPrintOnApprove: z.boolean().optional(),
+  schedulingEnabled: z.boolean().optional(),
+  schedulingCapacityPerWindow: z.number().int().min(1).max(100),
 })
 
 type StoreProfileSchema = z.infer<typeof storeProfileSchema>
@@ -50,6 +53,9 @@ export function StoreProfileDialog() {
       autoPrintOnApprove: managedRestaurant?.autoPrintOnApprove ?? false,
       description: managedRestaurant?.description ?? '',
       name: managedRestaurant?.name ?? '',
+      schedulingCapacityPerWindow:
+        managedRestaurant?.schedulingCapacityPerWindow ?? 5,
+      schedulingEnabled: managedRestaurant?.schedulingEnabled ?? false,
     },
   })
 
@@ -57,7 +63,7 @@ export function StoreProfileDialog() {
     autoPrintOnApprove,
     description,
     name,
-  }: StoreProfileSchema) {
+  }: Pick<StoreProfileSchema, 'autoPrintOnApprove' | 'description' | 'name'>) {
     const cached = queryClient.getQueryData<GetManagedRestaurantResponse>([
       'managed-restaurant',
     ])
@@ -88,13 +94,59 @@ export function StoreProfileDialog() {
     },
   })
 
+  const { mutateAsync: updateSchedulingSettingsFn } = useMutation({
+    mutationFn: updateSchedulingSettings,
+    onMutate(data) {
+      const previousSettings =
+        queryClient.getQueryData<GetManagedRestaurantResponse>([
+          'managed-restaurant',
+        ])
+      if (previousSettings) {
+        queryClient.setQueryData<GetManagedRestaurantResponse>(
+          ['managed-restaurant'],
+          {
+            ...previousSettings,
+            ...(data.enabled !== undefined && {
+              schedulingEnabled: data.enabled,
+            }),
+            ...(data.capacityPerWindow !== undefined && {
+              schedulingCapacityPerWindow: data.capacityPerWindow,
+            }),
+          },
+        )
+      }
+      return { previousSettings }
+    },
+    onError(_, __, context) {
+      if (context?.previousSettings) {
+        queryClient.setQueryData(
+          ['managed-restaurant'],
+          context.previousSettings,
+        )
+      }
+    },
+    async onSuccess() {
+      await queryClient.invalidateQueries({
+        queryKey: ['managed-restaurant'],
+      })
+    },
+  })
+
   async function handleUpdateProfile({
     autoPrintOnApprove,
     description,
     name,
+    schedulingCapacityPerWindow,
+    schedulingEnabled,
   }: StoreProfileSchema) {
     try {
-      await updateProfileFn({ autoPrintOnApprove, description, name })
+      await Promise.all([
+        updateProfileFn({ autoPrintOnApprove, description, name }),
+        updateSchedulingSettingsFn({
+          enabled: schedulingEnabled ?? false,
+          capacityPerWindow: schedulingCapacityPerWindow,
+        }),
+      ])
       toast.success('Perfil atualizado com sucesso!')
     } catch {
       toast.error(
@@ -146,6 +198,47 @@ export function StoreProfileDialog() {
               <span className="text-sm text-muted-foreground">
                 Imprime a comanda automaticamente ao aprovar um pedido.
               </span>
+            </div>
+          </div>
+
+          <div className="space-y-4 border-t pt-4">
+            <h3 className="text-sm font-semibold">Agendamento</h3>
+
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label className="text-right" htmlFor="schedulingEnabled">
+                Ativar agendamento
+              </Label>
+              <div className="col-span-3 flex items-center gap-2">
+                <input
+                  id="schedulingEnabled"
+                  type="checkbox"
+                  role="switch"
+                  className="h-4 w-4"
+                  {...register('schedulingEnabled')}
+                />
+                <span className="text-sm text-muted-foreground">
+                  Permite que clientes agendem pedidos para hoje.
+                </span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label
+                className="text-right"
+                htmlFor="schedulingCapacityPerWindow"
+              >
+                Capacidade por janela
+              </Label>
+              <Input
+                className="col-span-3"
+                id="schedulingCapacityPerWindow"
+                type="number"
+                min={1}
+                max={100}
+                {...register('schedulingCapacityPerWindow', {
+                  valueAsNumber: true,
+                })}
+              />
             </div>
           </div>
         </div>

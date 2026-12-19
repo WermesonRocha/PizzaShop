@@ -9,6 +9,7 @@ interface GetOrderDetailsProps {
 export interface GetOrderDetailsResponse {
   id: string
   createdAt: string
+  scheduledAt?: string | null
   status: Order['status']
   totalInCents: number
   customer: {

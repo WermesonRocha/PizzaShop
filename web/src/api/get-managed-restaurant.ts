@@ -7,6 +7,8 @@ export interface GetManagedRestaurantResponse {
   id: string
   managerId: string | null
   name: string
+  schedulingCapacityPerWindow: number
+  schedulingEnabled: boolean
   updatedAt: Date | null
 }
 

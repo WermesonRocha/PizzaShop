@@ -3,6 +3,7 @@ import { api } from '@/lib/axios'
 export type Order = {
   orderId: string
   createdAt: string
+  scheduledAt: string | null
   status: 'pending' | 'canceled' | 'processing' | 'delivering' | 'delivered'
   customerName: string
   total: number
@@ -14,6 +15,9 @@ export interface GetOrdersQuery {
   orderId?: string | null
   pageIndex?: number | null
   perPage?: number | null
+  scheduled?: 'scheduled' | 'immediate' | null
+  scheduledFrom?: string | null
+  scheduledTo?: string | null
   status?: Order['status'] | null
   to?: string | null
 }
@@ -33,6 +37,9 @@ export async function getOrders({
   orderId,
   pageIndex,
   perPage,
+  scheduled,
+  scheduledFrom,
+  scheduledTo,
   status,
   to,
 }: GetOrdersQuery) {
@@ -43,6 +50,9 @@ export async function getOrders({
       orderId,
       pageIndex: pageIndex ?? 0,
       perPage: perPage ?? 10,
+      scheduled,
+      scheduledFrom,
+      scheduledTo,
       status,
       to,
     },
