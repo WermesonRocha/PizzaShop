@@ -38,6 +38,7 @@ import { getPopularProducts } from './routes/get-popular-products'
 import { dispatchOrder } from './routes/dispatch-order'
 import { deliverOrder } from './routes/deliver-order'
 import { getSchedulingAvailability } from './routes/get-scheduling-availability'
+import { updateSchedulingSettings } from './routes/update-scheduling-settings'
 
 export function buildApp() {
   const app = new Elysia()
@@ -93,6 +94,7 @@ export function buildApp() {
     .use(authenticateFromLink)
     .use(createOrder)
     .use(getSchedulingAvailability)
+    .use(updateSchedulingSettings)
     .use(approveOrder)
     .use(cancelOrder)
     .use(dispatchOrder)
